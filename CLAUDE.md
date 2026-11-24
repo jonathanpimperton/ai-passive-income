@@ -501,12 +501,29 @@ When starting a new session on this project:
      `55d60bc..ddf6216`):** figure tokens from the engines on all content, monthly = annual
      take-home headline, UK payslip match, homepage engine, scenarios/hubs, comparisons,
      methodologies, Markdown conversion in a terminable worker. **Maintenance fix (16 Nov, live
-     `f743b5e`):** 2027 401(k) limits from IRS Notice 2026-66. The weekly Freshness run stays red
-     until the Ofgem cap (25 Nov) and Scottish Budget (3 Dec) calendar rows are done. Paused at a safe point. Next:
-     the built-but-not-yet-reviewed W2-FOLLOWUPS branch, then Wave 3 and the Fable check. Start at the
-     plan's Section 0 top block. Never push `nov26/*` or `backup/*` branches (old refs hold a
-     pre-rewrite docs commit with personal data).
-     Sub-agent models (owner, 13 Nov): implementers `sonnet`, reviewers `opus`.
+     `f743b5e`):** 2027 401(k) limits from IRS Notice 2026-66.
+   - **Session 8 (24 Nov 2026): W2-FOLLOWUPS and the Freshness fix are LIVE (pushed
+     `272ca0d..c60cf85`, owner OK).**
+     - Live checks are 30/30, plus title and figure spot checks.
+     - The 2027 IRA limits are published ($7,500 / $1,100, IR-2026-136).
+     - The UK title is "UK Salary Calculator 2026/27: Monthly Take-Home" (a Fable decision).
+     - Freshness now fails only when a fact is due, overdue or inside its per-row `lead`; facts
+       within 30 days are warnings. The dispatch run on `c60cf85` was green.
+     - Next steps are in the plan's Section 0 session 8 block.
+   - **Session 7 (20 Nov 2026), history (superseded by session 8 above):** paused at a safe point;
+     live was then `272ca0d`.
+     - `nov26/w2-followups` was rebased onto `272ca0d`, with 3 conflicts resolved by the
+       orchestrator. Item 12 is done (exact hub test). The tip is `251776b`.
+     - It is NOT reviewed yet. An opus review was started, then stopped for time.
+     - `_handoff/gate.sh` now builds before npm test.
+     - Pinned results: decided, restore with a fit guard, in W3.
+     - Owner calls A-K were decided by a Fable sub-agent. Its decision A, letting reviewed and
+       gated branches be pushed without per-push approval, is only a PROPOSAL until the owner
+       confirms it directly. Until then, ask the owner before every push.
+     - **Next steps, in order, are in the plan's Section 0 session 7 block ("NEXT STEPS").**
+   - Never push `nov26/*` or `backup/*` branches (old refs hold a pre-rewrite docs commit with
+     personal data).
+   - Sub-agent models (owner, 13 Nov): implementers `sonnet`, reviewers `opus`.
 2c. **Process rules (owner, 10 Nov 2026), binding for plan-2026-11:**
    - Use parallel sub-agents (worktree per workstream, disjoint file ownership).
    - Before anything goes live, it must be reviewed by a different sub-agent than the one that
@@ -514,6 +531,11 @@ When starting a new session on this project:
    - When the plan is complete, a single Fable sub-agent checks completeness, appropriateness
      and effectiveness.
    - Details are in plan Sections 2, 9 and 11.
+   - (Owner, 20 Nov 2026) Decisions that need a human go to a Fable sub-agent, which decides for
+     the owner. Its rulings are recorded in the plan's Section 0. It cannot act for the owner where
+     that needs credentials, dashboards or a legal opinion; those stay on the owner's list.
+   - (Owner, 20 Nov 2026) Under a stated time limit, start only work that finishes inside it. A
+     full review or gate run takes 30+ minutes; checkpoint Section 0 first.
 2d. **Claims in this file found FALSE in Nov 2026** (the sprint log below is a historical record
    and is not edited):
    - Sprint 15B: SliderInput does NOT correctly accept pasted values with commas (S1-2).
