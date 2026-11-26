@@ -510,6 +510,38 @@ When starting a new session on this project:
      - Freshness now fails only when a fact is due, overdue or inside its per-row `lead`; facts
        within 30 days are warnings. The dispatch run on `c60cf85` was green.
      - Next steps are in the plan's Section 0 session 8 block.
+   - **Search Console (26 Nov 2026, owner-approved actions in GSC; no code change):**
+     - Two GSC properties exist: the URL-prefix `https://www.calcrun.com/` and the domain
+       property `calcrun.com`. Each sends its own copy of every alert email.
+     - Root problem found: Google had never read `sitemap-0.xml`. `sitemap-index.xml` was
+       last read on 5 Mar 2026 with 0 pages discovered and 0 child sitemaps read. 24 sitemap
+       pages were "URL is unknown to Google", including mortgage-payment, salary-us and
+       investment-return. The live sitemap itself is valid (141 www URLs).
+     - Fixed 26 Nov:
+       - resubmitted `sitemap-index.xml` and submitted `sitemap-0.xml` directly; it was read
+         at once with 141 pages discovered;
+       - removed the stale apex `https://calcrun.com/sitemap-index.xml` entry from the domain
+         property;
+       - requested indexing for 10 URLs.
+     - Baseline on 26 Nov: 69 indexed. "Crawled - currently not indexed" holds 75 URLs, 49 of
+       them real sitemap pages (17 methodologies, 25 scenarios including both take-home hubs,
+       5 comparisons, `/author/`, base64). Most were last crawled before the Wave 2 content
+       rebuild. Next step: check the indexed count rises; request indexing for more pages
+       (about 10 a day) if pages are still unknown after 2-3 weeks.
+     - **noindex is intentional; do not "fix" it.** It is on:
+       - `/embed/<tool>/` (EmbedLayout);
+       - legacy `/tools/...?embed` URLs, whose inline script in `ToolPageLayout.astro`
+         `location.replace()`s to `/embed/<tool>/`. The served HTML has no noindex, but Google
+         renders the script and reports it;
+       - `/404`, which returns 200 with noindex because the 404 page is reachable as a URL.
+         Real missing URLs return status 404.
+     - GSC's "Excluded by noindex" (7), "Alternate page with proper canonical" (4), "Not found
+       (404)" (9) and "Page with redirect" (67) buckets were all checked live on 26 Nov, and
+       every entry was expected. The 9 "404s" are old slashless scenario URLs from August that
+       now 301 to the hubs.
+     - Known, low priority: live pages requested without the trailing slash get a 307 from the
+       Workers asset layer (`auto-trailing-slash`), not a 301. PL-2 gave 301s only to the
+       retired scenario URLs.
    - **Session 7 (20 Nov 2026), history (superseded by session 8 above):** paused at a safe point;
      live was then `272ca0d`.
      - `nov26/w2-followups` was rebased onto `272ca0d`, with 3 conflicts resolved by the
