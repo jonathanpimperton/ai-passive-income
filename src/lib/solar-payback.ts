@@ -218,9 +218,10 @@ export interface SolarRegionalDefaults {
  * - systemCost 7,000 for 4 kWp: DESNZ "Solar PV cost data" 2025/26 median
  *   GBP 1,780/kW for 0-4 kW (declared net capacity), i.e. about GBP 7,100;
  *   https://www.gov.uk/government/statistics/solar-pv-cost-data
- * - electricityTariff 26.32p: Ofgem price cap, 1 Oct - 31 Dec 2026, Direct
- *   Debit average; no VAT on electricity from 1 Oct 2026 to 31 Mar 2027;
- *   https://www.ofgem.gov.uk/publications/changes-energy-price-cap-between-1-october-and-31-december-2026
+ * - electricityTariff 32.69p: Ofgem price cap, 1 Jan - 31 Mar 2027, Direct
+ *   Debit GB average (published 25 Nov 2026, accessed 2026-12-01); no VAT on
+ *   electricity from 1 Oct 2026 to 30 Jun 2027;
+ *   https://www.ofgem.gov.uk/news/changes-energy-price-cap-between-1-january-and-31-march-2027
  * - exportTariff 4.5p: Ofgem Smart Export Guarantee report, year 5
  *   (Apr 2024 - Mar 2025): untied tariffs averaged 4.39p/kWh (tied to the
  *   supplier's import tariff: 14.54p);
@@ -266,7 +267,7 @@ export const SOLAR_REGIONAL_DEFAULTS: Record<SolarRegion, SolarRegionalDefaults>
     systemSize: 4,
     batteryCost: 4500,
     batteryCapacity: 5,
-    electricityTariff: 26.32,
+    electricityTariff: 32.69,
     exportTariff: 4.5,
     maintenanceCost: 150,
     kWhPerKwp: 900,

@@ -2495,7 +2495,7 @@ const fns: FigureFunction[] = [
     returns: 'object',
     fields: {
       netCost: 'cost after incentives (including the battery when included)',
-      paybackYears: 'whole years of the payback time (the "19" in 19 years 8 months)',
+      paybackYears: 'whole years of the payback time (the "16" in 16 years 8 months)',
       paybackMonths: 'months on top of paybackYears (0 to 11)',
       paybackTotalMonths: 'paybackYears x 12 + paybackMonths (for the months formatter)',
       year1Savings: 'savings in year 1, after maintenance',

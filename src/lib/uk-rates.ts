@@ -209,10 +209,11 @@ export const UK_RATES_BY_YEAR: Record<UkTaxYear, UkYearRates> = {
       lisaAnnualLimit: 4_000,
       // "the purchase price of the residential property is £450,000 or less"
       // https://www.gov.uk/guidance/lifetime-isa-withdrawals-for-a-first-time-residential-purchase
-      // (accessed 2026-11-16). HMRC's tax information note (28 Oct 2026,
-      // https://www.gov.uk/government/publications/lifetime-isa-withdrawal-charge) says that from
-      // 29 Oct 2026 a withdrawal for a purchase above the cap carries a 20% charge (the ordinary
-      // charge is 25%). That is not modelled here.
+      // (accessed 2026-11-16). HMRC's policy paper "Reduce Lifetime ISA withdrawal charge for
+      // properties over the property price cap" (28 Oct 2026,
+      // https://www.gov.uk/government/publications/lifetime-isa-withdrawal-charge/reduce-lifetime-isa-withdrawal-charge-for-properties-over-the-property-price-cap,
+      // accessed 2026-12-01) says that from 29 Oct 2026 a withdrawal for a purchase above the
+      // cap carries a 20% charge (the ordinary charge is 25%). That is not modelled here.
       lisaPropertyCap: 450_000,
     },
   },

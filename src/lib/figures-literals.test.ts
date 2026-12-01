@@ -220,16 +220,17 @@ describe('car-finance.md (UK convention unless stated)', () => {
 describe('solar-payback.md', () => {
   it('UK defaults without and with the battery', () => {
     const s = (field: string, fmt: string, opts = '') => f(`solarPayback('uk'${opts}).${field} | ${fmt}`);
-    expect(s('paybackTotalMonths', 'months')).toBe('19 years 8 months');
-    expect(s('totalSavings', 'gbp')).toBe('£9,807');
-    expect(s('roi', 'pct1')).toBe('40.1%');
-    expect(s('year1Savings', 'gbp')).toBe('£248');
+    // UK tariff 32.69p: Ofgem cap 1 Jan - 31 Mar 2027 (was 26.32p for Oct - Dec 2026).
+    expect(s('paybackTotalMonths', 'months')).toBe('16 years 8 months');
+    expect(s('totalSavings', 'gbp')).toBe('£12,152');
+    expect(s('roi', 'pct1')).toBe('73.6%');
+    expect(s('year1Savings', 'gbp')).toBe('£316');
     expect(s('netCost', 'gbp')).toBe('£7,000');
     expect(s('generationYear1', 'int')).toBe('3,600');
     expect(s('generationFinal', 'int')).toBe('3,192');
-    expect(s('savingsFinalYear', 'gbp')).toBe('£567');
-    expect(s('paybackTotalMonths', 'months', ', battery=true')).toBe('15 years');
-    expect(s('totalSavings', 'gbp', ', battery=true')).toBe('£22,873');
+    expect(s('savingsFinalYear', 'gbp')).toBe('£691');
+    expect(s('paybackTotalMonths', 'months', ', battery=true')).toBe('12 years 3 months');
+    expect(s('totalSavings', 'gbp', ', battery=true')).toBe('£29,033');
     expect(s('selfConsumption', 'pct', ', battery=true')).toBe('76%');
     expect(s('selfConsumption', 'pct')).toBe('30%');
   });

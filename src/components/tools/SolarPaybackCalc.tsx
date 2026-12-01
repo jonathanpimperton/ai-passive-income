@@ -171,7 +171,7 @@ export default function SolarPaybackCalc() {
 
   /* ── Region-aware hints ─────────────────────────────────── */
   const tariffHint = region === 'uk'
-    ? `Ofgem price cap ${fmtRate(SOLAR_REGIONAL_DEFAULTS.uk.electricityTariff)}p/kWh, Oct–Dec 2026 (no VAT on electricity until 31 Mar 2027)`
+    ? `Ofgem price cap ${fmtRate(SOLAR_REGIONAL_DEFAULTS.uk.electricityTariff)}p/kWh, Jan–Mar 2027 (no VAT on electricity until 30 Jun 2027)`
     : region === 'eur'
       ? `EU household average ${fmtRate(SOLAR_REGIONAL_DEFAULTS.eur.electricityTariff)}c/kWh (Eurostat, first half of 2026); enter your own`
       : `US residential average ${fmtRate(SOLAR_REGIONAL_DEFAULTS.us.electricityTariff)}¢/kWh (EIA, 12 months to Aug 2026)`;

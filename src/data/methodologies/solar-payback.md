@@ -50,8 +50,8 @@ limitations:
   - "Does not allow for changes to export schemes (Smart Export Guarantee rates, net metering rules)"
   - "The ROI shown is the saving over the whole analysis period relative to the net cost, not a yearly rate, and it is not shown when the net cost is zero or less"
 dataSources:
-  - name: "Ofgem: Changes to the energy price cap, 1 October to 31 December 2026"
-    url: "https://www.ofgem.gov.uk/news/changes-energy-price-cap-between-1-october-and-31-december-2026"
+  - name: "Ofgem: Changes to the energy price cap, 1 January to 31 March 2027"
+    url: "https://www.ofgem.gov.uk/news/changes-energy-price-cap-between-1-january-and-31-march-2027"
   - name: "Ofgem: Smart Export Guarantee annual report, April 2024 to March 2025"
     url: "https://www.ofgem.gov.uk/transparency-document/smart-export-guarantee-annual-report-april-2024-march-2025"
   - name: "DESNZ: Solar PV cost data"
@@ -104,9 +104,9 @@ Net system cost = installation cost + battery cost (if selected) − grant or cr
 
 ## Regional Defaults (USD, GBP, EUR)
 
-The currency selector sets starting values for inputs you have not changed. Each is a published or modelled starting point, checked on 12 November 2026, and you should replace it with your own quote.
+The currency selector sets starting values for inputs you have not changed. Each is a published or modelled starting point, checked on 12 November 2026 (the UK electricity tariff on 1 December 2026), and you should replace it with your own quote.
 
-- **UK (GBP):** a 4 kWp system costing £7,000 (DESNZ 2025/26 median of about £1,780 per kW for systems up to 4 kW), a 5 kWh battery at £4,500 (an assumption), an electricity tariff of 26.32p per kWh (the Ofgem price cap for 1 October to 31 December 2026, Direct Debit average, with no VAT on electricity from 1 October 2026 to 31 March 2027), an export tariff of 4.5p (Ofgem's Smart Export Guarantee report: untied tariffs averaged 4.39p in April 2024 to March 2025), 900 kWh per kWp (DUKES load factors give 806 to 972 kWh per kW), and £150 a year of maintenance (an assumption).
+- **UK (GBP):** a 4 kWp system costing £7,000 (DESNZ 2025/26 median of about £1,780 per kW for systems up to 4 kW), a 5 kWh battery at £4,500 (an assumption), an electricity tariff of 32.69p per kWh (the Ofgem price cap for 1 January to 31 March 2027, Direct Debit average, with no VAT on electricity from 1 October 2026 to 30 June 2027), an export tariff of 4.5p (Ofgem's Smart Export Guarantee report: untied tariffs averaged 4.39p in April 2024 to March 2025), 900 kWh per kWp (DUKES load factors give 806 to 972 kWh per kW), and £150 a year of maintenance (an assumption).
 - **US (USD):** a 7.5 kWp system costing $22,500 and a 13.5 kWh battery costing $15,750 (Berkeley Lab's 2026 update states a median residential system of 7.7 kW, a median storage capacity of 13.5 kWh and a cash price premium of $2.1 per watt for paired PV and storage; the $3.0 per watt cash price behind the $22,500 is a reading of the 2025 median from the report's chart, as reported by Mercom on 6 October 2026, and is not stated in the report's text), an electricity tariff of 18.04 cents per kWh (EIA residential average, 12 months to August 2026), an export tariff equal to it because net metering credits exports at the retail rate (successor tariffs often pay less), 1,375 kWh per kWp (NREL ATB capacity factor of 15.7%), and $225 a year of maintenance (NREL ATB fixed O&M of $30 per kW-year). The federal 25D residential credit is not available for systems placed in service after 31 December 2025, so the grant starts at $0.
 - **EUR:** only the electricity price is a euro-area figure (28.79 cents per kWh, the Eurostat EU-27 household average for the first half of 2026, all taxes included). The system cost, size, yield, export rate and battery use the UK physical assumptions, so enter your own.
 
@@ -114,19 +114,19 @@ In the UK, installation of solar panels is currently zero-rated for VAT, and the
 
 ## How Each Variable Affects the Result
 
-The figures in this section come from the UK defaults (4 kWp, 900 kWh per kWp, 30% self-consumption, 26.32p tariff, 4.5p export, 3% inflation, 25 years, no battery).
+The figures in this section come from the UK defaults (4 kWp, 900 kWh per kWp, 30% self-consumption, 32.69p tariff, 4.5p export, 3% inflation, 25 years, no battery).
 
 **Electricity tariff** is the most influential input. Each extra 1p per kWh of import tariff adds {{ 3600 * 30 / 100 * 1 / 100 | gbp(2) }} to year-1 savings (1,080 self-consumed kWh × 1p). A larger system self-consumes more kWh, so the same 1p adds more.
 
-**Self-consumption rate** sets the value of each kWh. At 26.32p import and 4.5p export, a self-consumed kWh is worth {{ 26.32 / 4.5 | num(1) }} times an exported one. A 5 kWh battery lifts a 30% base self-consumption rate to {{ solarPayback('uk', battery=true).selfConsumption | int }}% in year 1 on the UK defaults. With the battery included, the UK example pays back in {{ solarPayback('uk', battery=true).paybackTotalMonths | months }} against {{ solarPayback('uk').paybackTotalMonths | months }} without it, and 25-year savings rise from {{ solarPayback('uk').totalSavings | gbp }} to {{ solarPayback('uk', battery=true).totalSavings | gbp }}.
+**Self-consumption rate** sets the value of each kWh. At 32.69p import and 4.5p export, a self-consumed kWh is worth {{ 32.69 / 4.5 | num(1) }} times an exported one. A 5 kWh battery lifts a 30% base self-consumption rate to {{ solarPayback('uk', battery=true).selfConsumption | int }}% in year 1 on the UK defaults. With the battery included, the UK example pays back in {{ solarPayback('uk', battery=true).paybackTotalMonths | months }} against {{ solarPayback('uk').paybackTotalMonths | months }} without it, and 25-year savings rise from {{ solarPayback('uk').totalSavings | gbp }} to {{ solarPayback('uk', battery=true).totalSavings | gbp }}.
 
 **Net metering and batteries (US):** under net metering at the full retail rate an exported kWh is worth the same as a self-consumed one, so a battery adds cost and no savings. At the US defaults the battery version takes {{ solarPayback('us', battery=true).paybackTotalMonths | months }} to pay back against {{ solarPayback('us').paybackTotalMonths | months }} without it.
 
 **System cost** is the number the savings have to repay. Lower installed cost shortens payback in proportion. A battery adds to the cost, and improves savings only where the import tariff is well above the export tariff.
 
-**Energy price inflation** compounds. At 3% a year, a 26.32p tariff becomes {{ inflationAdjust(26.32, 3, 10) | num(1) }}p after 10 years and {{ inflationAdjust(26.32, 3, 20) | num(1) }}p after 20. Higher inflation makes solar more attractive over time.
+**Energy price inflation** compounds. At 3% a year, a 32.69p tariff becomes {{ inflationAdjust(32.69, 3, 10) | num(1) }}p after 10 years and {{ inflationAdjust(32.69, 3, 20) | num(1) }}p after 20. Higher inflation makes solar more attractive over time.
 
-**Panel degradation** reduces generation over the period. At the standard 0.5% a year, year-25 output is {{ solarPayback('uk').generationFinal | int }} kWh on the UK defaults against {{ solarPayback('uk').generationYear1 | int }} kWh in year 1, about {{ (1 - solarPayback('uk').generationFinal / solarPayback('uk').generationYear1) * 100 | pct }} lower. Rising tariffs partly offset that, so year-25 savings ({{ solarPayback('uk').savingsFinalYear | gbp }}) are still higher than year-1 savings ({{ solarPayback('uk').year1Savings | gbp }}) in the UK example.
+**Panel degradation** reduces generation over the period. At the standard 0.5% a year, year-25 output is {{ solarPayback('uk').generationFinal | int }} kWh on the UK defaults against {{ solarPayback('uk').generationYear1 | int }} kWh in year 1, about {{ (1 - solarPayback('uk').generationFinal / solarPayback('uk').generationYear1) * 100 | pct }} lower. Rising tariffs more than offset that, so year-25 savings ({{ solarPayback('uk').savingsFinalYear | gbp }}) are still higher than year-1 savings ({{ solarPayback('uk').year1Savings | gbp }}) in the UK example.
 
 ## Worked Example (UK defaults, no battery)
 

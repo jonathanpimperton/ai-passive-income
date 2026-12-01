@@ -457,9 +457,9 @@ its cap for the price and deposit, **fails the build** (the calculator clamps an
 
 | Function | Returns | Example | Value |
 |---|---|---|---|
-| `solarPayback(region, systemCost=, systemSize=, battery=, batteryCost=, batteryCapacity=, tariff=, exportTariff=, selfConsumption=, inflation=, degradation=, maintenance=, credit=, years=, kWhPerKwp=)` | object (fields below): the solar panel payback calculator. `region` is `uk`, `us` or `eur` and picks the calculator's regional defaults; each option overrides one input. Other defaults: 30% self-consumption, 3% inflation, 0.5% degradation, 25 years (the slider runs 10 to 40 in steps of 5, and so does `years=`), no grant, no battery | `{{ solarPayback('uk').paybackTotalMonths \| months }}` | 19 years 8 months |
+| `solarPayback(region, systemCost=, systemSize=, battery=, batteryCost=, batteryCapacity=, tariff=, exportTariff=, selfConsumption=, inflation=, degradation=, maintenance=, credit=, years=, kWhPerKwp=)` | object (fields below): the solar panel payback calculator. `region` is `uk`, `us` or `eur` and picks the calculator's regional defaults; each option overrides one input. Other defaults: 30% self-consumption, 3% inflation, 0.5% degradation, 25 years (the slider runs 10 to 40 in steps of 5, and so does `years=`), no grant, no battery | `{{ solarPayback('uk').paybackTotalMonths \| months }}` | 16 years 8 months |
 
-Fields: `.paybackYears` and `.paybackMonths` (the "19 years 8 months" parts), `.paybackTotalMonths`,
+Fields: `.paybackYears` and `.paybackMonths` (the "16 years 8 months" parts), `.paybackTotalMonths`,
 `.netCost`, `.year1Savings`, `.totalSavings`, `.roi` (%),
 `.generationYear1`, `.generationFinal`, `.savingsFinalYear` and `.selfConsumption` (effective
 year-1 share in %, with the battery lifting it when `battery=true`). `.paybackYears` is a year count: print it
@@ -474,7 +474,7 @@ names `solarPayback` uses: `systemCost`, `systemSize` (kWp), `batteryCost`, `bat
 
 | Function | Returns | Example | Value |
 |---|---|---|---|
-| `solarDefault(region, key)` | number: the calculator's regional default for that input (`region` is `uk`, `us` or `eur`) | `{{ solarDefault('uk', 'tariff') \| num(2) }}` | 26.32 |
+| `solarDefault(region, key)` | number: the calculator's regional default for that input (`region` is `uk`, `us` or `eur`) | `{{ solarDefault('uk', 'tariff') \| num(2) }}` | 32.69 |
 
 ### ROI, required rate, CPI and loan schedule
 

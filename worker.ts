@@ -90,7 +90,7 @@ const QUICK_TIPS: Record<string, string> = {
   'investment-fee': 'A 1% fee sounds small, but over 30 years it can cost more than your total contributions. Index funds often charge under 0.10%.',
   'mortgage-affordability': 'Lenders look at your debt-to-income ratio — keep total monthly debts below 36% of gross income for the best rates.',
   'credit-card-payoff': 'Even $50/month extra on a credit card can save thousands in interest and cut years off the payoff time.',
-  'solar-payback': 'A battery increases self-consumption from ~30% to ~70%, but the extra upfront cost typically extends payback by 3–5 years.',
+  'solar-payback': 'A battery pays for itself mainly when grid power costs much more than you earn for exports. On UK tariffs it can shorten payback; under US net metering, where exports earn the retail rate, it usually lengthens it.',
   'car-finance': 'A personal loan from your bank almost always beats dealer finance on total cost — get pre-approved before visiting the showroom.',
   'stamp-duty': 'Factor SDLT into your total budget early — on a £450,000 home it adds £12,500 on top of deposit, solicitor fees, and surveys.',
   'capital-gains-tax': 'Holding investments for over a year (US) or using ISA wrappers (UK) can dramatically reduce your capital gains tax bill.',

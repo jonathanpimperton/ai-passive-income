@@ -217,8 +217,8 @@ describe('SOLAR_REGIONAL_DEFAULTS', () => {
     expect(run('us').reachesPayback).toBe(true);
   });
 
-  it('UK tariff is the Oct-Dec 2026 Ofgem cap', () => {
-    expect(SOLAR_REGIONAL_DEFAULTS.uk.electricityTariff).toBe(26.32);
+  it('UK tariff is the Jan-Mar 2027 Ofgem cap', () => {
+    expect(SOLAR_REGIONAL_DEFAULTS.uk.electricityTariff).toBe(32.69);
     expect(run('uk').reachesPayback).toBe(true);
   });
 
