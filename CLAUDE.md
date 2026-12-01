@@ -509,7 +509,7 @@ When starting a new session on this project:
      - The UK title is "UK Salary Calculator 2026/27: Monthly Take-Home" (a Fable decision).
      - Freshness now fails only when a fact is due, overdue or inside its per-row `lead`; facts
        within 30 days are warnings. The dispatch run on `c60cf85` was green.
-     - Next steps are in the plan's Section 0 session 8 block.
+     - Next steps were in the plan's Section 0 session 8 block (now see the 1 Dec block below).
    - **Search Console (26 Nov 2026, owner-approved actions in GSC; no code change):**
      - Two GSC properties exist: the URL-prefix `https://www.calcrun.com/` and the domain
        property `calcrun.com`. Each sends its own copy of every alert email.
@@ -542,6 +542,21 @@ When starting a new session on this project:
      - Known, low priority: live pages requested without the trailing slash get a 307 from the
        Workers asset layer (`auto-trailing-slash`), not a 301. PL-2 gave 301s only to the
        retired scenario URLs.
+   - **Maintenance (1 Dec 2026): Ofgem cap for Jan-Mar 2027 is LIVE (pushed `c60cf85..7f661d1`,
+     owner OK). Live = `7f661d1`.**
+     - Trigger: the Freshness run on Mon 30 Nov failed (`ofgem-price-cap` overdue).
+     - The UK solar default tariff is now 32.69p/kWh (Ofgem, Direct Debit, excluding VAT; it
+       was 26.32p). Electricity is VAT-free until 30 Jun 2027. The UK default payback is
+       16 years 8 months.
+     - In the same commit:
+       - the solar results-email tip was corrected;
+       - the LISA comment in `uk-rates.ts` now cites the policy paper.
+     - The two docs commits `48718b4` and `4700272` went out with this push, after an opus
+       public-safety review.
+     - CI and a Freshness dispatch run were green, and the live pages were checked.
+     - Freshness will fail next on Mon 7 Dec (Scottish Budget, 3 Dec) and on Mon 21 Dec (BoE,
+       17 Dec) unless those rows are done first.
+     - Next steps are in the plan's Section 0, 1 Dec block.
    - **Session 7 (20 Nov 2026), history (superseded by session 8 above):** paused at a safe point;
      live was then `272ca0d`.
      - `nov26/w2-followups` was rebased onto `272ca0d`, with 3 conflicts resolved by the
@@ -712,7 +727,8 @@ npm run dev
 # Build
 npm run build
 
-# Run unit tests (vitest — 365 tests, incl. tax-values cross-checks + hub spot-checks)
+# Run unit tests (vitest -- 2,675 tests + 2 skipped on 1 Dec 2026, incl. tax-values cross-checks,
+# hub spot-checks and figure-token pins; run `npm run build` first, as _handoff/gate.sh does)
 npm test
 
 # Link/anchor/redirect integrity over the built site (run after npm run build; must exit 0)
@@ -721,7 +737,7 @@ node scripts/qa-link-check.mjs
 # Responsive sweep — every page at 360/768/1280 (requires `npx astro preview --port 4399` serving dist; must exit 0)
 node scripts/qa-responsive-sweep.mjs
 
-# Run E2E tests (playwright -- 75 tests, auto-starts dev server)
+# Run E2E tests (playwright -- 330 tests at the 24 Nov 2026 gate, auto-starts dev server)
 # NOTE: runs against the DEV server, so it cannot see public/_headers, _redirects or
 # 404 handling. That gap is why production-only breakage shipped (review RC3). Only one
 # process may run this at a time (fixed dev port). Parallel agents must use their own

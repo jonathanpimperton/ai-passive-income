@@ -111,6 +111,15 @@ empty. `lead` is a whole number of days, such as `30`.
   "not yet published" and carries the prior year's.
 - The 2027 IRA limit ($7,500) and age-50 catch-up ($1,100) were confirmed from
   IRS news release IR-2026-136 on 2026-11-24, so `us-irs-ira-2027` was removed.
+- `ofgem-price-cap` was done on 2026-12-01 for the 1 Jan-31 Mar 2027 cap. The cap is 32.69p/kWh:
+  Direct Debit, GB average, excluding VAT, the same basis as the 26.32p it replaced. Each
+  quarter, also re-read Ofgem's VAT line, because the content quotes the date when VAT-free
+  electricity ends. It is 30 Jun 2027 as of that cap (31 Mar 2027 before). The solar content
+  repeats the tariff as a literal in about 40 figure tokens, so replace every one; the
+  figures-literals and figures.md example tests pin the outputs.
+- The weekly cron is set for 07:00 UTC, but GitHub starts scheduled runs late under load. The
+  30 Nov 2026 run started at 19:51 UTC, the 23 Nov run at 18:53 and the 16 Nov run at 16:39.
+  The failure email arrives the evening of the Monday, not the morning.
 - The Freddie Mac row derives from `MARKET_RATES_CHECKED` in
   `src/lib/market-rates.ts` (added by the property workstream). Until that file
   exists, the static due date applies.
