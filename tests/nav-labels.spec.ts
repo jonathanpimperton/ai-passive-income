@@ -425,6 +425,27 @@ test('mobile menu: task names, mortgage questions, keyboard, focus returns to th
   await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('mobile-menu-btn');
 });
 
+for (const width of [1024, 1100, 1280, 1363]) {
+  test(`desktop Tools menu at ${width}px: every column's list starts at the same height and nothing is cut off`, async ({ page, context }) => {
+    await prepare(context);
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await page.locator('#nav-trigger-tools').click();
+    const panel = page.locator('#nav-panel-tools');
+    await expect(panel).toBeVisible();
+
+    // longer task names may wrap on a narrow screen; the lists under them must still line up
+    const tops = await panel.locator('.nav-tools-grid > div').evaluateAll((cols) =>
+      cols.map((c) => Math.round(c.querySelector('ul a')!.getBoundingClientRect().top)),
+    );
+    expect(new Set(tops).size, `first link tops by column: ${tops.join(', ')}`).toBe(1);
+
+    const { cut } = await cutOffControls(page, '#nav-panel-tools', null);
+    expect(cut, JSON.stringify(cut, null, 1)).toEqual([]);
+  });
+}
+
 /* ── Header search: "Find a calculator" ─────────────────────── */
 
 test('desktop header search is labelled "Find a calculator" and still finds things', async ({ page, context }) => {

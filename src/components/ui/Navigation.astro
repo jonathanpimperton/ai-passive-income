@@ -421,6 +421,11 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
     text-transform: uppercase;
     color: var(--color-neutral-600);
   }
+  /* Below about 1160px the columns are narrow enough that the longer task names wrap to two lines;
+     reserve both lines in every column so the lists start level. */
+  @media (min-width: 1024px) and (max-width: 1159px) {
+    .nav-tools-grid .nav-col-heading { min-height: 3em; line-height: 1.5; }
+  }
   .nav-panel-link {
     display: block;
     padding: 0.375rem 0.5rem;
