@@ -10,7 +10,7 @@ import {
   DEFAULT_US_CGT_RATES,
   type UsCgtRates,
 } from './capital-gains';
-import { US_BRACKETS, US_CAPITAL_GAINS, US_STANDARD_DEDUCTION } from './us-rates';
+import { US_BRACKETS, US_CAPITAL_GAINS, US_STANDARD_DEDUCTION, getUsRates } from './us-rates';
 import { UK_CGT } from './uk-rates';
 
 /**
@@ -174,6 +174,38 @@ describe('calculateUSCgt -- default year (whatever us-rates.ts currently default
     const r = calculateUSCgt(0, 50_000, 'long', 'single', threshold + 10_000 - sd - 50_000);
     expect(r.magi).toBe(threshold + 10_000);
     expect(r.niit).toBeCloseTo(10_000 * US_CAPITAL_GAINS.niit.rate, 6);
+  });
+});
+
+describe('calculateUSCgt -- getUsRates(year) passed in (what the calculator does after hydration)', () => {
+  it('2026 rates give the pinned TY2026 answer', () => {
+    for (const [income, gain, term] of [[40_000, 20_000, 'long'], [150_000, 60_000, 'short'], [600_000, 50_000, 'long']] as const) {
+      expect(calculateUSCgt(0, gain, term, 'single', income, getUsRates(2026)))
+        .toEqual(calculateUSCgt(0, gain, term, 'single', income, R26));
+    }
+  });
+
+  it('2027 moves the 0% / 15% line and the standard deduction', () => {
+    // $40,000 income + $20,000 long-term gain, single. 0% up to $49,450 in 2026, $51,050 in 2027.
+    const y26 = calculateUSCgt(0, 20_000, 'long', 'single', 40_000, getUsRates(2026));
+    const y27 = calculateUSCgt(0, 20_000, 'long', 'single', 40_000, getUsRates(2027));
+    expect(y26.federalTax).toBeCloseTo((40_000 + 20_000 - 49_450) * 0.15, 6);
+    expect(y27.federalTax).toBeCloseTo((40_000 + 20_000 - 51_050) * 0.15, 6);
+    // NIIT test uses the year's standard deduction
+    expect(y26.magi).toBe(40_000 + getUsRates(2026).standardDeduction.single + 20_000);
+    expect(y27.magi).toBe(40_000 + getUsRates(2027).standardDeduction.single + 20_000);
+    expect(y27.magi - y26.magi).toBe(16_600 - 16_100);
+  });
+
+  it('every year has its own NIIT thresholds, brackets and long-term bands for all filing statuses', () => {
+    for (const year of [2026, 2027] as const) {
+      const r = getUsRates(year);
+      for (const status of ['single', 'married', 'head'] as const) {
+        expect(r.brackets[status][0]).toEqual([0, 0.10]);
+        expect(r.capitalGains.longTerm[status].map((b) => b.rate)).toEqual([0, 0.15, 0.20]);
+        expect(r.capitalGains.niit.threshold[status]).toBeGreaterThan(0);
+      }
+    }
   });
 });
 
