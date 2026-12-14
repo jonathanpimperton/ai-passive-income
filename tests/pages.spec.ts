@@ -52,8 +52,6 @@ test.describe('Homepage', () => {
   });
 
   test('decision engine renders with calculator result', async ({ page }) => {
-    // Land directly in daylight so the engine is at the top
-    await page.addInitScript(() => sessionStorage.setItem('calcrun.introSeen', '1'));
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
@@ -226,8 +224,6 @@ test.describe('Static pages', () => {
 
 test.describe('Navigation', () => {
   test('desktop dropdown shows tool links', async ({ page }) => {
-    // Land in daylight — the site nav lives there on the homepage
-    await page.addInitScript(() => sessionStorage.setItem('calcrun.introSeen', '1'));
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
@@ -249,8 +245,6 @@ test.describe('Navigation', () => {
 
 test.describe('Dark mode', () => {
   test('toggle adds data-theme="dark" to html', async ({ page }) => {
-    // Land in daylight — the theme toggle lives in the site nav there
-    await page.addInitScript(() => sessionStorage.setItem('calcrun.introSeen', '1'));
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 

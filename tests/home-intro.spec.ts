@@ -345,21 +345,136 @@ test.describe('skip, start again and history', () => {
     }
   });
 
-  test('Back from a story link returns to the same story, not to a different page', async ({ page }) => {
+  test('Back from a story link returns to the same chapter at the same scroll position', async ({ page }) => {
     await openStory(page);
     await goTo(page, AT.keep);
     await settleOn(page, 'keep');
+    const y = await page.evaluate(() => Math.round(window.scrollY));
+    expect(y, 'the story is scrolled to Keep it before leaving').toBeGreaterThan(1000);
     await page.locator(SALARY_VALUE).click({ timeout: 5000 });
     await expect(page).toHaveURL(new RegExp(SALARY_UK));
     await page.goBack();
     await page.waitForLoadState('networkidle');
     await expect(page.locator('html')).toHaveClass(/intro-play/);
     await expect(page.locator('#main-content h1')).toBeVisible();
+    // The browser restores the offset (the entry is not left in manual scroll restoration)
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), { timeout: 8000 }).toBeCloseTo(y, -2);
+    await page.waitForTimeout(1500);
+    await settleOn(page, 'keep');
+    await expectOnly(page, 'keep');
+    expect(await page.evaluate(() => history.scrollRestoration)).toBe('auto');
+  });
+
+  test('the story opens at the question, then hands scroll restoration back to the browser at the first scroll', async ({ page }) => {
+    await openStory(page);
+    // Left on "auto" for the reload, Chromium puts the visitor 252-439px down the theater
+    expect(await page.evaluate(() => Math.round(window.scrollY)), 'the story opens at the question').toBe(0);
+    await goTo(page, AT.keep);
+    expect(await page.evaluate(() => history.scrollRestoration), 'after the first scroll').toBe('auto');
+    // A resize makes ScrollTrigger refresh; it must not write a stale mode back
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.waitForTimeout(900);
+    expect(await page.evaluate(() => history.scrollRestoration), 'after a refresh').toBe('auto');
+    await goTo(page, AT.owe);
+    expect(await page.evaluate(() => history.scrollRestoration), 'while scrolling on').toBe('auto');
+  });
+
+  test('starting the story from a scrolled page reopens it at the question (instant scroll, no manual mode)', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => window.scrollTo({ top: 150, behavior: 'instant' }));
+    await page.locator('#story-start').click();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('html')).toHaveClass(/intro-play/);
+    expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(0);
+    await expect(page.locator('#main-content h1')).toBeInViewport();
   });
 
   test('the control is hidden while the story plays (the theater has its own skip)', async ({ page }) => {
     await openStory(page);
     await expect(page.locator('#story-start')).toBeHidden();
+  });
+});
+
+test.describe('reload in the middle of the story (phone)', () => {
+  test.use({ viewport: PHONE });
+
+  test('Owe it -> reload returns to Owe it, live and clickable', async ({ page }) => {
+    await openStory(page);
+    await goTo(page, AT.owe);
+    await settleOn(page, 'owe');
+    const y = await page.evaluate(() => Math.round(window.scrollY));
+    expect(y).toBeGreaterThan(1000);
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('html')).toHaveClass(/intro-play/);
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), { timeout: 8000 }).toBeCloseTo(y, -2);
+    await page.waitForTimeout(1500);
+    await settleOn(page, 'owe');
+    await expectOnly(page, 'owe');
+    expect(await page.evaluate(() => history.scrollRestoration)).toBe('auto');
+  });
+});
+
+test.describe('the control in embeds, on phones and when it cannot start', () => {
+  test('?embed: the control is not offered (it could only reload into daylight)', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto('/?embed');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('#story-start')).toBeHidden();
+  });
+
+  test('framed homepage: the control is not offered', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto('/about/');
+    await page.evaluate(() => {
+      const f = document.createElement('iframe');
+      f.id = 'home-frame';
+      f.src = '/';
+      f.width = '1200';
+      f.height = '800';
+      document.body.appendChild(f);
+    });
+    const frame = page.frameLocator('#home-frame');
+    await expect(frame.locator('#main-content h1')).toBeVisible();
+    await expect(frame.locator('#story-start')).toBeHidden();
+  });
+
+  test('phone: 16px text and a 44px touch target', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    const m = await page.locator('#story-start').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { h: Math.round(r.height), w: Math.round(r.width), font: getComputedStyle(el).fontSize };
+    });
+    expect(m.font).toBe('16px');
+    expect(m.h).toBeGreaterThanOrEqual(44);
+    expect(m.w).toBeGreaterThanOrEqual(44);
+  });
+
+  test('when the page history is blocked the control says so, keeps focus and does not reload', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.addInitScript(() => {
+      History.prototype.replaceState = function () {
+        throw new DOMException('The operation is insecure.', 'SecurityError');
+      };
+    });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => { (window as unknown as { __same: boolean }).__same = true; });
+    const control = page.locator('#story-start');
+    // The live region exists (visually hidden) before anything is announced
+    const note = page.locator('#story-start-note');
+    expect(await note.evaluate((el) => getComputedStyle(el).display)).not.toBe('none');
+    await control.focus();
+    await control.click();
+    await expect(note).toHaveText('The story cannot start in this browser.');
+    await expect(control).toHaveAttribute('aria-disabled', 'true');
+    await expect(control).toBeFocused();
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => (window as unknown as { __same?: boolean }).__same), 'the page did not reload').toBe(true);
+    await expect(page.locator('html')).not.toHaveClass(/intro-play/);
   });
 });
 

@@ -243,6 +243,8 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
         if (reduced) d.classList.add('intro-static');
       } else {
         d.classList.add('intro-seen');
+        // Embedded or framed: the story never plays here, so its control is not offered
+        if (embed) d.classList.add('intro-embed');
         // A same-URL navigation can carry the old entry's state: drop the story mark
         if (st && st.calcrunIntro === 1) {
           try {
@@ -342,7 +344,7 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
         {/* The story is opt-in: one control, in the compact hero (script-dependent, so hidden without JS).
             The note is a live region for the one case where the story cannot start. */}
         <p class="hero-story">
-          <button type="button" id="story-start" class="hero-story-btn">
+          <button type="button" id="story-start" class="hero-story-btn" aria-describedby="story-start-note">
             <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
             Watch the story
           </button>
@@ -647,7 +649,7 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
     /* "Watch the story": the one opt-in control. Needs JavaScript (html.js), and the theater
        has its own skip control, so it is shown only in the daylight page. */
     .hero-story { display: none; margin: 4px 0 0; }
-    html.js:not(.intro-play) .hero-story { display: block; }
+    html.js:not(.intro-play):not(.intro-embed) .hero-story { display: block; }
     .hero-story-btn {
       display: inline-flex;
       align-items: center;
@@ -667,8 +669,18 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
       transition: color 0.15s ease;
     }
     .hero-story-btn:hover { color: var(--color-primary-700); }
+    .hero-story-btn[aria-disabled="true"] { cursor: default; text-decoration: none; }
     .hero-story-note { display: block; font-size: 13px; color: var(--color-neutral-600); }
-    .hero-story-note:empty { display: none; }
+    /* The live region stays rendered while empty (a status that is display:none is not announced),
+       but takes no room until it has something to say */
+    .hero-story-note:empty {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
 
     /* ════ Intro mode: the theater ════ */
     /* :has(#track) pins this to the homepage even if the bundler ever merges
@@ -1232,6 +1244,12 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
       html.intro-play .stage-skip { top: 76px; right: 16px; font-size: 13px; padding: 7px 11px; }
     }
 
+    /* Phones: 16px text and a 44px touch target. The negative block margin keeps the layout
+       footprint at about 28px (the extra target height overlaps plain text above and below). */
+    @media (max-width: 640px) {
+      .hero-story-btn { min-height: 44px; padding: 10px 14px; font-size: 16px; margin-block: -8px; }
+    }
+
     /* ════ Reduced motion ════ */
     @media (prefers-reduced-motion: reduce) {
       .cue-line { animation: none; opacity: 0.7; }
@@ -1261,7 +1279,22 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
     const ga = (name: string, params?: Record<string, string>) =>
       (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag?.('event', name, params);
 
-    if (!reducedMotion || playing) {
+    const usesScrollTrigger = !reducedMotion || playing;
+
+    /* The "Watch the story" click puts this history entry in "manual" scroll restoration for its one
+       reload (see the click handler). It must not stay that way: Back or a reload in the middle of the
+       story would reopen it at the top. The browser decides about restoring a position while the page
+       loads, so hand the entry back to "auto" at the first scroll, long after that. ScrollTrigger
+       reads the mode when it registers and writes that value back on every refresh (and sets
+       "manual" itself while it starts up), so tell it too: clearScrollMemory('auto') sets both. */
+    if ('scrollRestoration' in history && history.scrollRestoration === 'manual') {
+      window.addEventListener('scroll', () => {
+        if (usesScrollTrigger) ScrollTrigger.clearScrollMemory('auto');
+        else history.scrollRestoration = 'auto';
+      }, { once: true, passive: true });
+    }
+
+    if (usesScrollTrigger) {
       gsap.registerPlugin(ScrollTrigger);
 
       /* R2.1: anything that changes the daylight's height after load (the
@@ -1624,25 +1657,28 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
        theater from the top. The mark lives in history.state only: nothing is stored on the device. ── */
     const storyStart = document.getElementById('story-start') as HTMLButtonElement | null;
     storyStart?.addEventListener('click', () => {
+      if (storyStart.getAttribute('aria-disabled') === 'true') return;
       try {
         history.replaceState({ ...(history.state || {}), calcrunIntro: 1 }, '');
       } catch {
-        // Page history is blocked here (sandboxed frame, locked-down browser): say so, do not reload into nothing
-        storyStart.disabled = true;
+        // Page history is blocked here (sandboxed frame, locked-down browser): say so, do not reload
+        // into nothing. aria-disabled (not disabled) keeps focus on the button.
+        storyStart.setAttribute('aria-disabled', 'true');
         const note = document.getElementById('story-start-note');
         if (note) note.textContent = 'The story cannot start in this browser.';
         return;
       }
       ga('story_start');
-      // Without this the browser restores the pre-reload scroll position and
-      // the theater reopens mid-track instead of at the question
+      /* The reload must open the theater at the question. Left on "auto", Chromium restores a
+         position derived from the daylight page's layout into the 700vh theater (measured: 252px
+         down at first, 439px once the page has loaded, at 1363x936), so the visitor misses the
+         opening question. So the entry is "manual" for this one reload; the story page hands it
+         back to "auto" at the first scroll (top of this script), so Back and reload inside the story
+         restore the chapter. The page scrolls smoothly (global.css): jump instantly so the offset
+         saved for the reload is 0, not a mid-animation value. */
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: 'instant' });
       location.reload();
     });
-    // Hand scroll restoration back to the browser for normal navigation
-    if ('scrollRestoration' in history && history.scrollRestoration === 'manual') {
-      history.scrollRestoration = 'auto';
-    }
   </script>
 </BaseLayout>

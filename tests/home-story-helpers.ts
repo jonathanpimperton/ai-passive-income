@@ -23,6 +23,8 @@ export async function openStory(page: Page): Promise<void> {
   }
   await expect(page.locator('html')).toHaveClass(/intro-play/);
   await expect(page.locator('#track')).toBeVisible();
+  // Let load-time scroll restoration and ScrollTrigger's first refresh finish (both land within ~700 ms)
+  await page.waitForTimeout(1000);
 }
 
 /** Jump to a fraction of the track (0 = the question, 1 = the daylight handoff) without waiting. */
