@@ -568,6 +568,9 @@ When starting a new session on this project:
      - Batch 1 (Scottish Budget row + Decision B rollover + docs) is merged, gated and reviewed on
        claude/master, waiting for the owner's push OK. Decision G is approved and goes as its own
        push after it. w3-intro, w3-small and w3-state are in review or in progress.
+     - **Homepage intro (true once w3-intro is pushed):** opt-in. There is no autoplay, and
+       `calcrun.introSeen` is removed (the 3 Jul "plays ONCE per browsing session" text below is history).
+       The control is "Watch the story", and GA4 `story_start` replaces `story_replay`.
    - **Session 7 (20 Nov 2026), history (superseded by session 8 above):** paused at a safe point;
      live was then `272ca0d`.
      - `nov26/w2-followups` was rebased onto `272ca0d`, with 3 conflicts resolved by the
