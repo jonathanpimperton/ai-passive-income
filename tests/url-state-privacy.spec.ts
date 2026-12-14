@@ -493,6 +493,8 @@ test.describe('the real Share control (review S2)', () => {
     await salary.fill(AMOUNT);
     await salary.press('Enter');
     await expect(page.getByTestId('result')).toHaveText('Salary 41237, pension 3, region england, loan no');
+    // (typing in the field moved focus out of the control, which closes the panel)
+    await page.getByRole('button', { name: 'Share', exact: true }).click();
     await expect(page.locator('[data-share-blocked]')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
     await context.close();
@@ -507,12 +509,18 @@ test.describe('the real Share control (review S2)', () => {
     await captureWindowOpen(page);
     const trigger = page.getByRole('button', { name: 'Share', exact: true }).first();
     await trigger.scrollIntoViewIfNeeded();
-    await trigger.click();
+    // The island hydrates when the browser is idle: a click before that does nothing, so click until it opens
+    await expect
+      .poll(async () => {
+        if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+        return trigger.getAttribute('aria-expanded');
+      })
+      .toBe('true');
     await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
     await expect(page.locator('[data-share-notice]')).toHaveCount(0);
     await page.getByRole('button', { name: 'Copy link' }).click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`${base}${path}`);
-    await trigger.click();
+    // the panel stays open after Copy link
     await page.getByRole('button', { name: 'Facebook' }).click();
     const urls = await openedUrls(page);
     expect(urls[0]).toBe(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${base}${path}`)}`);
