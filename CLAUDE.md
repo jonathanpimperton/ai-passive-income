@@ -570,8 +570,8 @@ When starting a new session on this project:
      - Batch 2 (w3-small, w3-intro, w3-state) is merged locally and post-merge approved, but NOT pushed:
        its gate on `711f3a5` was red on `engine.spec.ts:150` only (a pre-existing DecisionEngine race;
        1/3 alone). The fix is on `nov26/w3-nav-labels` (review: approve so far, S3 follow-ups, clean
-       trial merge). Next: fix the S3s, merge w3-nav-labels, run one gate, push. The owner pre-approved
-       pushing both once checks pass. Resume at the plan's Section 0 top block ("SESSION 9 WRAP").
+       trial merge). Next: fix the S3s, merge w3-nav-labels, run one gate, then ask the owner and push.
+       Resume at the plan's Section 0 top block ("SESSION 9 WRAP" + its FRESH-SESSION QUICK START).
      - **Homepage intro (true once w3-intro is pushed):** opt-in. There is no autoplay, and
        `calcrun.introSeen` is removed (the 3 Jul "plays ONCE per browsing session" text below is history).
        The control is "Watch the story", and GA4 `story_start` replaces `story_replay`.
