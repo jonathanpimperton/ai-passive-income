@@ -1,20 +1,23 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   TRANSACTION_COST_DEFAULTS,
-  US_SALT_CAP_2026,
   excludedCostsNote,
   itemizedTaxSaving,
   laterBreakEvenYear,
   simulateRentVsBuy,
   type RentVsBuyInputs,
 } from './rent-vs-buy';
-import { US_STANDARD_DEDUCTION } from './us-rates';
+import { US_DEFAULT_TAX_YEAR, US_TAX_YEARS, getUsRates } from './us-rates';
 
 /* Heavy under load (another build or test run on the same machine): an explicit generous timeout
  * for the whole file instead of vitest's 5 s default. The tests are not shrunk. */
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
-/** The calculator's previous defaults -- also the review's reference inputs. */
+/**
+ * The calculator's previous defaults -- also the review's reference inputs. Pinned to tax year
+ * 2026 (the year the pinned dollar figures below were worked out in), so the suite gives the same
+ * answers before and after the default year rolls over on 1 January.
+ */
 const REVIEW: RentVsBuyInputs = {
   homePrice: 350_000,
   downPaymentPct: 20,
@@ -35,6 +38,7 @@ const REVIEW: RentVsBuyInputs = {
   region: 'us',
   marginalTaxRate: 22,
   filingStatus: 'single',
+  taxYear: 2026,
   otherItemizedDeductions: 0,
 };
 
@@ -68,14 +72,15 @@ function spreadsheetAdvantage(p: RentVsBuyInputs): number {
     rows.push({ pay, interest, bal });
   }
   // Pass 2: yearly deduction test (US) from the ledger's interest column.
-  const std = US_STANDARD_DEDUCTION[p.filingStatus];
+  const rates = getUsRates(p.taxYear ?? US_DEFAULT_TAX_YEAR);
+  const std = rates.standardDeduction[p.filingStatus];
   const yearSaving: number[] = [];
   for (let y = 0; y < p.timeHorizon; y++) {
     const interest = rows.slice(y * 12, y * 12 + 12).reduce((s, x) => s + x.interest, 0);
     const ptax = (p.homePrice * p.propertyTaxRate) / 100;
     const sit = p.stateLocalIncomeTax ?? 0;
-    const itemized = p.otherItemizedDeductions + interest + Math.min(ptax + sit, 40_400);
-    const baseline = p.otherItemizedDeductions + Math.min(sit, 40_400);
+    const itemized = p.otherItemizedDeductions + interest + Math.min(ptax + sit, rates.saltCap);
+    const baseline = p.otherItemizedDeductions + Math.min(sit, rates.saltCap);
     const saving = p.region === 'us'
       ? (p.marginalTaxRate / 100) * (Math.max(std, itemized) - Math.max(std, baseline))
       : 0;
@@ -139,6 +144,46 @@ describe('external worked examples (Nov 2026 review, MATH-US rvb.mjs)', () => {
     expect(Math.round(single.totalTaxSaving)).toBe(11_165);
     const married = simulateRentVsBuy({ ...REVIEW, filingStatus: 'married' });
     expect(married.totalTaxSaving).toBe(0);
+  });
+});
+
+describe('tax year (1 January rollover)', () => {
+  // A $3M home at 2% property tax: property tax ($60,000) is over the SALT cap and
+  // interest is large, so itemising beats the standard deduction in every year of the
+  // horizon and the saving is rate x (interest + SALT cap - standard deduction).
+  const HIGH_TAX: RentVsBuyInputs = { ...REVIEW, homePrice: 3_000_000, propertyTaxRate: 2, timeHorizon: 5 };
+
+  it('the SALT cap is per year: $40,400 for 2026, 101% of that for 2027', () => {
+    expect(getUsRates(2026).saltCap).toBe(40_400);
+    expect(getUsRates(2027).saltCap).toBe(40_804);
+    expect(getUsRates(2027).saltCap).toBe(Math.round(getUsRates(2026).saltCap * 1.01));
+  });
+
+  it('2027 differs from 2026 by exactly the standard-deduction and SALT-cap changes', () => {
+    const a = simulateRentVsBuy({ ...HIGH_TAX, taxYear: 2026 });
+    const b = simulateRentVsBuy({ ...HIGH_TAX, taxYear: 2027 });
+    const r26 = getUsRates(2026);
+    const r27 = getUsRates(2027);
+    const perYear = 0.22 * ((r27.saltCap - r26.saltCap) - (r27.standardDeduction.single - r26.standardDeduction.single));
+    for (let y = 0; y < a.years.length; y++) {
+      expect(b.years[y].taxSaving - a.years[y].taxSaving).toBeCloseTo(perYear, 6);
+    }
+    expect(b.totalTaxSaving - a.totalTaxSaving).toBeCloseTo(perYear * 5, 6);
+  });
+
+  it('omitting taxYear is the same as passing the default year', () => {
+    const { taxYear: _pinned, ...unpinned } = HIGH_TAX;
+    const omitted = simulateRentVsBuy(unpinned);
+    const explicit = simulateRentVsBuy({ ...HIGH_TAX, taxYear: US_DEFAULT_TAX_YEAR });
+    expect(omitted.totalTaxSaving).toBe(explicit.totalTaxSaving);
+    expect(omitted.advantage).toBe(explicit.advantage);
+  });
+
+  it('the tax year does not touch a non-US region', () => {
+    const uk26 = simulateRentVsBuy({ ...HIGH_TAX, region: 'uk', taxYear: 2026 });
+    const uk27 = simulateRentVsBuy({ ...HIGH_TAX, region: 'uk', taxYear: 2027 });
+    expect(uk26.totalTaxSaving).toBe(0);
+    expect(uk27.advantage).toBe(uk26.advantage);
   });
 });
 
@@ -253,15 +298,17 @@ describe('itemizedTaxSaving', () => {
     expect(v).toBeCloseTo(0.24 * 10_000, 9);
   });
 
-  it('caps property tax at the SALT cap', () => {
+  it('caps property tax at the SALT cap (the default year\'s unless one is passed)', () => {
     const v = itemizedTaxSaving({ interest: 0, propertyTax: 100_000, otherItemized: 0, standardDeduction: 0, marginalRatePct: 10 });
-    expect(v).toBeCloseTo(0.1 * US_SALT_CAP_2026, 9);
+    expect(v).toBeCloseTo(0.1 * getUsRates().saltCap, 9);
+    const v2027 = itemizedTaxSaving({ interest: 0, propertyTax: 100_000, otherItemized: 0, standardDeduction: 0, marginalRatePct: 10, saltCap: getUsRates(2027).saltCap });
+    expect(v2027).toBeCloseTo(0.1 * 40_804, 9);
   });
 
   it('property tax shares the SALT cap with state income tax', () => {
-    // $38,000 state income tax already uses most of the $40,400 cap: only
+    // $38,000 state income tax already uses most of the $40,400 cap (2026's): only
     // $2,400 of a $6,000 property tax bill adds to the deduction.
-    const v = itemizedTaxSaving({ interest: 0, propertyTax: 6_000, otherItemized: 0, stateIncomeTax: 38_000, standardDeduction: 16_100, marginalRatePct: 24 });
+    const v = itemizedTaxSaving({ interest: 0, propertyTax: 6_000, otherItemized: 0, stateIncomeTax: 38_000, standardDeduction: 16_100, marginalRatePct: 24, saltCap: 40_400 });
     expect(v).toBeCloseTo(0.24 * 2_400, 9);
   });
 
@@ -315,7 +362,7 @@ describe('agreement with the independent spreadsheet implementation', () => {
     }
   });
 
-  it('20,000 random cases agree (all regions, filing statuses, costs)', () => {
+  it('20,000 random cases agree (all regions, filing statuses, tax years, costs)', () => {
     const rand = rng(7_2026);
     const between = (a: number, b: number) => a + rand() * (b - a);
     const statuses = ['single', 'married', 'head'] as const;
@@ -342,6 +389,7 @@ describe('agreement with the independent spreadsheet implementation', () => {
         region: regions[k % 3],
         marginalTaxRate: Math.round(between(0, 55)),
         filingStatus: statuses[k % 3],
+        taxYear: US_TAX_YEARS[k % US_TAX_YEARS.length],
         otherItemizedDeductions: k % 4 === 0 ? Math.round(between(0, 60_000)) : 0,
         stateLocalIncomeTax: k % 5 === 0 ? Math.round(between(0, 60_000)) : 0,
       };

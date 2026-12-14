@@ -9,7 +9,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { evaluateFigureValue as v, FIGURE_FUNCTIONS, FigureError } from './figures';
+import { evaluateFigure, evaluateFigureValue as v, FIGURE_FUNCTIONS, FigureError } from './figures';
 import {
   UK_INCOME_TAX,
   UK_ISA,
@@ -206,6 +206,23 @@ describe('new usFact keys', () => {
     expect(num("usFact('seniorPhaseOutStart', year=2026)")).toBe(75_000);
     expect(num("usFact('seniorPhaseOutStart', status=married, year=2026)")).toBe(150_000);
     expect(num("usFact('seniorPhaseOutRate', year=2026)")).toBe(6);
+  });
+
+  it('SALT cap keys equal us-rates.ts for every year and print the statute figures (26 U.S.C. 164(b)(7))', () => {
+    for (const year of US_TAX_YEARS) {
+      const r = getUsRates(year);
+      expect(num(`usFact('saltCap', year=${year})`)).toBe(r.saltCap);
+      expect(num(`usFact('saltPhaseDownStart', year=${year})`)).toBe(r.saltPhaseDownStart);
+    }
+    // $40,400 for 2026; 101% of that for 2027 (40,400 x 1.01 = 40,804); phase-down threshold $505,000 then 101%
+    expect(num("usFact('saltCap', year=2026)")).toBe(40_400);
+    expect(num("usFact('saltCap', year=2027)")).toBe(40_804);
+    expect(num("usFact('saltPhaseDownStart', year=2026)")).toBe(505_000);
+    expect(num("usFact('saltPhaseDownStart', year=2027)")).toBe(510_050);
+    // No year= means the default year, the way the page's other US tokens work
+    expect(num("usFact('saltCap')")).toBe(getUsRates().saltCap);
+    expect(evaluateFigure("usFact('saltCap', year=2027) | usd")).toBe('$40,804');
+    expect(evaluateFigure("usFact('saltCap', year=2026) | usd")).toBe('$40,400');
   });
 
   it('every usFact key evaluates to a finite number for every status and year it is published for', () => {

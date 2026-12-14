@@ -225,13 +225,20 @@ Turnstile, MailerSend or MailerLite.
 
 ## 14. Scheduled rebuilds on tax-year rollover (deploy hook secret)
 
-The default tax year is fixed into the HTML when the site is built. A build from one tax
-year served in the next makes the page and the browser disagree (a hydration error on the
-homepage engine) until the site is redeployed. The `Scheduled rebuild` workflow
-(`.github/workflows/scheduled-rebuild.yml`) redeploys on **1 January and 6 April at 00:30
-UTC** without creating commits, by calling a Cloudflare Workers Builds **Deploy Hook**
-(available since 1 April 2026; developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/).
-Until you add the secret, the workflow only logs "Scheduled rebuild skipped".
+The default tax year is fixed into the HTML when the site is built. The calculators that show
+year-dependent figures (homepage engine, US Salary, Capital Gains, Rent vs Buy, the two
+retirement calculators) now read the year the server rendered, hydrate with it and then switch
+to the year for the visitor's own date, so a December build served in January no longer causes a
+hydration error. The static text around them (page titles, key-term definitions, the hub tables,
+the homepage trust line) still shows the build date's year until the site is redeployed. The
+`Scheduled rebuild` workflow (`.github/workflows/scheduled-rebuild.yml`) redeploys on **1 January
+and 6 April at 00:30 UTC** without creating commits, by calling a Cloudflare Workers Builds
+**Deploy Hook** (available since 1 April 2026;
+developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/). Until you add the secret, the
+workflow FAILS with the error "Scheduled rebuild NOT triggered" (a red run on 1 January and
+6 April, and on any manual "Run workflow"), so a missing secret cannot go unnoticed. If you see
+that error on the day, redeploy by hand: Cloudflare -> Workers & Pages -> `calcrun` ->
+Deployments -> Retry deployment.
 
 1. Cloudflare dashboard -> Workers & Pages -> `calcrun` -> Settings -> Builds -> Deploy
    Hooks -> name `scheduled-rebuild`, branch `claude/master` -> Create. Copy the URL (it
@@ -249,8 +256,10 @@ the hook in step 1 and create a new one, then update the secret. If a scheduled 
 the previous deployment and the workflow run turns red.
 
 Timing note: 00:30 UTC on 1 January is still 31 December in the Americas, so for a few hours
-US visitors' browsers are a year behind the freshly built page. W1-TAX's handling of the
-default year decides whether that matters; a later run can be added if it does.
+US visitors' browsers are a year behind the freshly built page. That is handled: the calculators
+switch to the year for the visitor's own date after the page loads (so those visitors see 2026
+figures until their local midnight, with no hydration error). Only the static text around the
+calculators shows the build's year; no later run is needed.
 
 ---
 

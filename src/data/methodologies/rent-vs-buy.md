@@ -49,12 +49,12 @@ assumptions:
   - "Home value rises at a constant annual rate"
   - "Property tax and maintenance are percentages of the original purchase price. Insurance, HOA and renters insurance are flat amounts"
   - "Buyer's net worth at the end of the horizon is home value, less selling costs, less the remaining loan balance, plus the buyer's portfolio"
-  - "US only: mortgage interest and property tax save tax only to the extent that itemising beats the standard deduction for the chosen filing status. Property tax and state income tax share the $40,400 SALT cap for 2026"
+  - "US only: mortgage interest and property tax save tax only to the extent that itemising beats the standard deduction for the chosen filing status. Property tax and state income tax share the {{ usFact('saltCap') | usd }} SALT cap for {{ taxYear('us') }}"
   - "UK and euro area: no mortgage interest tax relief is modelled (the UK abolished it in 2000)"
   - "No PMI is modelled, whatever the down payment"
 limitations:
   - "UK and euro area buying and selling costs start at 0% because they vary too much to give one honest default. Add yours under Advanced Settings, or the comparison favours buying. Stamp duty can be taken from the stamp duty calculator"
-  - "The standard deduction is held at today's amount and the SALT cap phase-down above $505,000 of income is not modelled"
+  - "The standard deduction and the SALT cap are held at today's amounts, and the SALT cap phase-down above {{ usFact('saltPhaseDownStart') | usd }} of income is not modelled"
   - "Property tax and insurance are not adjusted for home appreciation"
   - "Does not model rent control or lease-specific terms"
   - "Does not account for the non-financial value of owning a home, or the flexibility of renting"
@@ -124,7 +124,7 @@ In US mode, mortgage interest and property tax save tax only if your itemised de
 - With the home: the larger of the standard deduction, or other itemised deductions + mortgage interest + the smaller of (property tax + state and local income tax) and the SALT cap.
 - Without the home: the larger of the standard deduction, or other itemised deductions + the smaller of state and local income tax and the SALT cap.
 
-The saving is your marginal rate times the difference. Example: with the 2026 single-filer standard deduction of {{ usFact('standardDeduction', year=2026) | usd }} (IRS), $18,000 of first-year interest and $3,500 of property tax, itemised deductions are {{ 18000 + 3500 | usd }} and the home adds {{ (18000 + 3500 - usFact('standardDeduction', year=2026)) * 22 / 100 | usd }} of tax saving at a 22% rate. In a later year with $9,000 of interest, itemising ({{ 9000 + 3500 | usd }}) falls below the standard deduction and the saving is {{ max(0, 9000 + 3500 - usFact('standardDeduction', year=2026)) * 22 / 100 | usd }}. The SALT cap for 2026 is $40,400 under 26 U.S.C. 164(b)(7) as amended by Public Law 119-21; the standard deduction used is the one for the tax year the rates module currently points at.
+The saving is your marginal rate times the difference. Example: with the 2026 single-filer standard deduction of {{ usFact('standardDeduction', year=2026) | usd }} (IRS), $18,000 of first-year interest and $3,500 of property tax, itemised deductions are {{ 18000 + 3500 | usd }} and the home adds {{ (18000 + 3500 - usFact('standardDeduction', year=2026)) * 22 / 100 | usd }} of tax saving at a 22% rate. In a later year with $9,000 of interest, itemising ({{ 9000 + 3500 | usd }}) falls below the standard deduction and the saving is {{ max(0, 9000 + 3500 - usFact('standardDeduction', year=2026)) * 22 / 100 | usd }}. The SALT cap for 2026 is {{ usFact('saltCap', year=2026) | usd }} under 26 U.S.C. 164(b)(7) as amended by Public Law 119-21 (101% of the prior year from 2027); the calculator uses the standard deduction and SALT cap of the tax year in force on your date.
 
 ## UK / EUR Mode
 

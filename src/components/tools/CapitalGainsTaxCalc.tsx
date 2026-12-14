@@ -20,8 +20,9 @@ import {
   type HoldingPeriod,
   type UkIncomeBand,
 } from '../../lib/capital-gains';
-import { US_CAPITAL_GAINS, type FilingStatus } from '../../lib/us-rates';
+import { getUsRates, type FilingStatus } from '../../lib/us-rates';
 import { UK_TAX_YEAR, UK_CGT } from '../../lib/uk-rates';
+import { useUsTaxYear } from '../../hooks/useUsTaxYear';
 import { safeGet } from '../../lib/safe-storage';
 import { detectRegion } from '../../lib/region';
 
@@ -97,6 +98,14 @@ export default function CapitalGainsTaxCalc() {
   const [usTaxableIncome, setUsTaxableIncome] = useState(DEFAULTS.usTaxableIncome);
   const [ukAnnualIncome, setUkAnnualIncome] = useState(DEFAULTS.ukAnnualIncome);
 
+  // US figures follow the tax year in force on the visitor's date. The server's year is used for
+  // hydration, then the year for today's date (see useUsTaxYear), so a page built in December
+  // still shows the new year's brackets on 1 January with no hydration mismatch.
+  const taxYear = useUsTaxYear();
+  const usRates = getUsRates(taxYear);
+  // toFixed first: 0.038 * 100 is 3.8000000000000003 in floating point.
+  const niitPct = Number((usRates.capitalGains.niit.rate * 100).toFixed(1));
+
   // Country tab default from the stored currency choice or the visitor's region.
   useEffect(() => {
     if (userPickedCountry.current) return;
@@ -126,8 +135,8 @@ export default function CapitalGainsTaxCalc() {
   const currencySymbol = country === 'us' ? '$' : '£';
 
   const usResult = useMemo(
-    () => calculateUSCgt(purchasePrice, salePrice, holdingPeriod, filing, usTaxableIncome),
-    [purchasePrice, salePrice, holdingPeriod, filing, usTaxableIncome]
+    () => calculateUSCgt(purchasePrice, salePrice, holdingPeriod, filing, usTaxableIncome, usRates),
+    [purchasePrice, salePrice, holdingPeriod, filing, usTaxableIncome, usRates]
   );
 
   const ukResult = useMemo(
@@ -166,14 +175,14 @@ export default function CapitalGainsTaxCalc() {
   /* -- US comparison: short vs long term ------------------- */
   const comparison = useMemo(() => {
     if (gain <= 0) return null;
-    const short = calculateUSCgt(purchasePrice, salePrice, 'short', filing, usTaxableIncome);
-    const long = calculateUSCgt(purchasePrice, salePrice, 'long', filing, usTaxableIncome);
+    const short = calculateUSCgt(purchasePrice, salePrice, 'short', filing, usTaxableIncome, usRates);
+    const long = calculateUSCgt(purchasePrice, salePrice, 'long', filing, usTaxableIncome, usRates);
     const rows: CgtTermRow[] = [
       { name: 'Short-term', 'Federal Tax': Math.round(short.federalTax), NIIT: Math.round(short.niit) },
       { name: 'Long-term', 'Federal Tax': Math.round(long.federalTax), NIIT: Math.round(long.niit) },
     ];
     return { rows, saving: short.totalTax - long.totalTax };
-  }, [purchasePrice, salePrice, filing, usTaxableIncome, gain]);
+  }, [purchasePrice, salePrice, filing, usTaxableIncome, gain, usRates]);
 
   /* -- Email/PDF ------------------------------------------- */
   const getInputs = useCallback(() => {
@@ -214,7 +223,7 @@ export default function CapitalGainsTaxCalc() {
   const tabId = (c: CgtCountry) => `${uid}-tab-${c}`;
 
   return (
-    <div className="bg-white border border-neutral-200/80 rounded-lg shadow-card overflow-hidden">
+    <div className="bg-white border border-neutral-200/80 rounded-lg shadow-card overflow-hidden" data-us-tax-year={taxYear}>
       {/* Country tabs (arrow keys move between them) */}
       <div className="flex border-b border-neutral-200/80" role="tablist" aria-label="Country">
         {COUNTRY_TABS.map((tab) => (
@@ -488,7 +497,7 @@ export default function CapitalGainsTaxCalc() {
                         </tr>
                         <tr className="border-b border-neutral-100">
                           <th scope="row" className="py-2 px-4 text-left font-normal text-neutral-600">
-                            Net Investment Income Tax (3.8% over {fmt(US_CAPITAL_GAINS.niit.threshold[filing])})
+                            Net Investment Income Tax ({niitPct}% over {fmt(usRates.capitalGains.niit.threshold[filing])})
                           </th>
                           <td className="py-2 px-4 text-right font-medium text-red-600 tabular-nums">{fmt(usResult.niit)}</td>
                         </tr>
@@ -534,7 +543,7 @@ export default function CapitalGainsTaxCalc() {
               </div>
               {country === 'us' && (
                 <p className="px-4 py-3 border-t border-neutral-100 text-xs text-neutral-500 leading-relaxed">
-                  NIIT is tested on modified AGI, estimated here as your taxable income plus the standard deduction plus the gain.
+                  US figures use {taxYear} federal rates. NIIT is tested on modified AGI, estimated here as your taxable income plus the standard deduction plus the gain.
                   Itemized deductions or other adjustments would change it.
                 </p>
               )}

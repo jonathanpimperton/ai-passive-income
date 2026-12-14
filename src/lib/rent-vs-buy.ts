@@ -22,22 +22,21 @@
  * HOA and renters insurance are flat; returns compound monthly at
  * annual% / 12; no capital gains tax on either side (US home sale exclusion
  * / UK principal residence relief; investments assumed tax-sheltered); the
- * standard deduction is held at today's amount; no PMI.
+ * standard deduction and SALT cap are held at the chosen tax year's amounts; no PMI.
  */
 
 import { monthlyPayment } from './mortgage-payment';
 import type { RateRegion } from './market-rates';
-import { US_STANDARD_DEDUCTION, type FilingStatus } from './us-rates';
+import { getUsRates, type FilingStatus, type UsTaxYear } from './us-rates';
 
 export type { FilingStatus };
 
-/**
- * State and local tax (SALT) deduction cap for 2026: $40,400
- * (26 U.S.C. 164(b)(7)(A), as amended by Public Law 119-21;
- * https://www.law.cornell.edu/uscode/text/26/164, accessed 2026-11-12).
- * The income-based phase-down above $505,000 MAGI is not modelled.
+/*
+ * US tax figures (the standard deduction and the state and local tax (SALT)
+ * deduction cap, 26 U.S.C. 164(b)(7)) come from getUsRates(year) in us-rates.ts,
+ * where each year's value is sourced. The income-based SALT phase-down
+ * (us-rates saltPhaseDownStart) is not modelled.
  */
-export const US_SALT_CAP_2026 = 40_400;
 
 export interface RentVsBuyInputs {
   homePrice: number;
@@ -73,6 +72,12 @@ export interface RentVsBuyInputs {
   marginalTaxRate: number;
   /** US only: filing status (sets the standard deduction) */
   filingStatus: FilingStatus;
+  /**
+   * US only: the federal tax year whose standard deduction and SALT cap apply.
+   * Omitted = the default year (us-rates.ts). The calculator passes the year it
+   * reconciled after hydration, so figures follow the visitor's date.
+   */
+  taxYear?: UsTaxYear;
   /** US only: non-SALT itemisable deductions the household has anyway (e.g. charity), per year */
   otherItemizedDeductions: number;
   /**
@@ -146,9 +151,10 @@ export function itemizedTaxSaving(params: {
   standardDeduction: number;
   marginalRatePct: number;
   stateIncomeTax?: number;
+  /** Omitted = the default tax year's cap (us-rates.ts) */
   saltCap?: number;
 }): number {
-  const cap = params.saltCap ?? US_SALT_CAP_2026;
+  const cap = params.saltCap ?? getUsRates().saltCap;
   const stateIncome = nonNeg(params.stateIncomeTax ?? 0);
   const other = nonNeg(params.otherItemized);
   const std = nonNeg(params.standardDeduction);
@@ -201,7 +207,8 @@ export function simulateRentVsBuy(input: RentVsBuyInputs): RentVsBuyResult {
   // US: annual tax saving from itemising, per year of the horizon.
   const isUS = input.region === 'us';
   const yearlyInterest = interestByYear(loanAmount, input.mortgageRate, termMonths, pmt, horizon);
-  const standardDeduction = US_STANDARD_DEDUCTION[input.filingStatus] ?? US_STANDARD_DEDUCTION.single;
+  const usRates = getUsRates(input.taxYear);
+  const standardDeduction = usRates.standardDeduction[input.filingStatus] ?? usRates.standardDeduction.single;
   const yearlyTaxSaving = yearlyInterest.map((interest) =>
     isUS
       ? itemizedTaxSaving({
@@ -211,6 +218,7 @@ export function simulateRentVsBuy(input: RentVsBuyInputs): RentVsBuyResult {
           stateIncomeTax: input.stateLocalIncomeTax ?? 0,
           standardDeduction,
           marginalRatePct: input.marginalTaxRate,
+          saltCap: usRates.saltCap,
         })
       : 0,
   );
