@@ -16,6 +16,7 @@ import CurrencySelector, { useCurrency } from '../ui/CurrencySelector';
 import { getCurrencyConfig } from '../../lib/currency';
 import type { ResultItem } from '../../lib/email-types';
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
+import { useUsTaxYear } from '../../hooks/useUsTaxYear';
 import ResultAffiliate from '../ui/ResultAffiliate';
 import {
   regionFor,
@@ -51,6 +52,8 @@ export default function RetirementSavingsCalc() {
   const region = regionFor(currency);
   const realLabel = todaysMoneyLabel(currency);
   const today = useClientToday();
+  // The 401(k) limit shown follows the tax year for the visitor's date (server year for hydration, then today's).
+  const taxYear = useUsTaxYear();
   const [currentAge, setCurrentAge] = useState(DEFAULTS.currentAge);
   const [retirementAge, setRetirementAge] = useState(DEFAULTS.retirementAge);
   const [currentSavings, setCurrentSavings] = useState(DEFAULTS.currentSavings);
@@ -92,7 +95,7 @@ export default function RetirementSavingsCalc() {
   );
 
   // US only: compare the planned saving with the 401(k) employee limit (us-rates.ts).
-  const limitCheck = region === 'us' ? check401kLimit(monthlyContribution, currentAge) : null;
+  const limitCheck = region === 'us' ? check401kLimit(monthlyContribution, currentAge, taxYear) : null;
 
   const contextLine = `By age ${retirementAge}, saving ${fmt(monthlyContribution)}/mo at ${annualReturn}% return`;
   const liveText = `Estimated balance at ${retirementAge}: ${fmt(results.nominal)}, or ${fmt(results.real)} in today's money.`;
@@ -126,7 +129,7 @@ export default function RetirementSavingsCalc() {
   const animatedNominal = useAnimatedNumber(results.nominal);
 
   return (
-    <div className="bg-white border border-neutral-200/80 rounded-lg shadow-card overflow-hidden">
+    <div className="bg-white border border-neutral-200/80 rounded-lg shadow-card overflow-hidden" data-us-tax-year={taxYear}>
       <div className="px-6 pt-6 lg:px-8 lg:pt-8">
         <CurrencySelector value={currency} onChange={setCurrency} />
       </div>

@@ -17,6 +17,7 @@ import CurrencySelector, { useCurrency } from '../ui/CurrencySelector';
 import { getCurrencyConfig } from '../../lib/currency';
 import type { ResultItem } from '../../lib/email-types';
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
+import { useUsTaxYear } from '../../hooks/useUsTaxYear';
 import ResultAffiliate from '../ui/ResultAffiliate';
 import {
   regionFor,
@@ -52,6 +53,8 @@ export default function RetirementContributionCalc() {
   const region = regionFor(currency);
   const realLabel = todaysMoneyLabel(currency);
   const today = useClientToday();
+  // The 401(k) limit shown follows the tax year for the visitor's date (server year for hydration, then today's).
+  const taxYear = useUsTaxYear();
   const [currentAge, setCurrentAge] = useState(DEFAULTS.currentAge);
   const [retirementAge, setRetirementAge] = useState(DEFAULTS.retirementAge);
   const [currentSavings, setCurrentSavings] = useState(DEFAULTS.currentSavings);
@@ -90,7 +93,7 @@ export default function RetirementContributionCalc() {
   );
 
   // US only: compare the required saving with the 401(k) employee limit (us-rates.ts).
-  const limitCheck = region === 'us' && solved.status === 'ok' ? check401kLimit(monthly, currentAge) : null;
+  const limitCheck = region === 'us' && solved.status === 'ok' ? check401kLimit(monthly, currentAge, taxYear) : null;
 
   const contextLine = solved.status === 'already'
     ? `With no more contributions, your ${fmt(currentSavings)} is projected to grow to ${fmt(solved.projected)} by age ${retirementAge} at ${annualReturn}% return.`
@@ -140,7 +143,7 @@ export default function RetirementContributionCalc() {
   const animatedMonthly = useAnimatedNumber(monthly);
 
   return (
-    <div className="bg-white border border-neutral-200/80 rounded-lg shadow-card overflow-hidden">
+    <div className="bg-white border border-neutral-200/80 rounded-lg shadow-card overflow-hidden" data-us-tax-year={taxYear}>
       <div className="px-6 pt-6 lg:px-8 lg:pt-8">
         <CurrencySelector value={currency} onChange={setCurrency} />
       </div>

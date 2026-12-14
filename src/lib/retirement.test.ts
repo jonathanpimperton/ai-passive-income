@@ -13,7 +13,7 @@ import {
   formatDuration,
 } from './retirement';
 import { compoundInterest } from './calculator-utils';
-import { US_401K } from './us-rates';
+import { US_401K, US_DEFAULT_TAX_YEAR, getUsRates } from './us-rates';
 
 const TODAY = { y: 2026, m: 11, d: 12 };
 
@@ -276,7 +276,25 @@ describe('check401kLimit (SV-6)', () => {
       expect(check401kLimit((US_401K.limit + US_401K.catchUp) / 12 + 50, age).status).not.toBe('exceeds');
       expect(check401kLimit(2_000, age).status).toBe('within');
     }
-    expect(check401kLimit(33_523 / 12, 59).status).toBe('exceeds');
+    // Age 59 uses the age-50 limit: one dollar over it exceeds in any year (a literal $33,523 would
+    // stop exceeding once the default year moves to 2027, when the limit is $34,000).
+    expect(check401kLimit((US_401K.limit + US_401K.catchUp + 1) / 12, 59).status).toBe('exceeds');
+  });
+
+  it('year: each tax year is judged against its own limits, and omitting it is the default year', () => {
+    const y26 = getUsRates(2026).retirement401k;
+    const y27 = getUsRates(2027).retirement401k;
+    // $25,000 a year at 40: over the 2026 limit ($24,500), within the 2027 limit ($25,500)
+    expect(check401kLimit(25_000 / 12, 40, 2026).status).toBe('exceeds');
+    expect(check401kLimit(25_000 / 12, 40, 2027).status).toBe('within');
+    const r27 = check401kLimit(1_000, 61, 2027);
+    expect(r27.year).toBe('2027');
+    expect(r27.baseLimit).toBe(y27.limit);
+    expect(r27.annualLimit).toBe(y27.limit + y27.catchUp60to63);
+    expect(check401kLimit(1_000, 51, 2026).annualLimit).toBe(y26.limit + y26.catchUp);
+    const noYear = check401kLimit(1_000, 40);
+    const dflt = check401kLimit(1_000, 40, US_DEFAULT_TAX_YEAR);
+    expect(noYear).toEqual(dflt);
   });
 
   it('reports whether the default year limits are published', () => {

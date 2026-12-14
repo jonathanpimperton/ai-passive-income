@@ -17,7 +17,7 @@
  * balance at 90 was $81k).
  */
 
-import { US_401K, US_TAX_YEAR } from './us-rates';
+import { US_401K, US_TAX_YEAR, getUsRates, type UsTaxYear } from './us-rates';
 import {
   NMPA_FROM_2028,
   formatYearsMonths,
@@ -424,20 +424,25 @@ export interface Us401kCheck {
 
 /**
  * Compares a planned monthly saving with the employee 401(k) deferral limit
- * for the current default tax year in us-rates.ts (catch-up from age 50; a
- * higher catch-up at 60-63). Employer contributions do not count toward this
- * limit.
+ * for a tax year in us-rates.ts (catch-up from age 50; a higher catch-up at
+ * 60-63). Employer contributions do not count toward this limit. `year` is the
+ * default tax year when omitted; the calculators pass the year they reconciled
+ * after hydration (useUsTaxYear), so a page built in December follows the
+ * visitor's date on 1 January.
  */
-export function check401kLimit(monthlyContribution: number, age: number): Us401kCheck {
+export function check401kLimit(monthlyContribution: number, age: number, year?: UsTaxYear): Us401kCheck {
+  const limits = year === undefined ? US_401K : getUsRates(year).retirement401k;
+  const catchUp60to63: number | undefined = year === undefined ? CATCH_UP_60_TO_63 : limits.catchUp60to63;
+  const published = year === undefined ? LIMITS_PUBLISHED : limits.published;
   const catchUpBand: CatchUpBand = age >= 60 && age <= 63 ? '60-63' : age >= 50 ? '50+' : 'none';
   const annualContribution = nonNeg(monthlyContribution) * 12;
   const catchUp = catchUpBand === 'none'
     ? 0
     : catchUpBand === '60-63'
-      ? CATCH_UP_60_TO_63
-      : US_401K.catchUp;
-  const annualLimit = catchUp === undefined ? null : US_401K.limit + catchUp;
-  const regular50Limit = US_401K.limit + US_401K.catchUp;
+      ? catchUp60to63
+      : limits.catchUp;
+  const annualLimit = catchUp === undefined ? null : limits.limit + catchUp;
+  const regular50Limit = limits.limit + limits.catchUp;
   let status: Us401kCheck['status'];
   if (annualLimit !== null) {
     status = annualContribution > annualLimit + 0.005 ? 'exceeds' : 'within';
@@ -446,14 +451,14 @@ export function check401kLimit(monthlyContribution: number, age: number): Us401k
     status = annualContribution > regular50Limit + 0.005 ? 'higher-catch-up' : 'within';
   }
   return {
-    year: US_TAX_YEAR,
-    baseLimit: US_401K.limit,
-    catchUp: US_401K.catchUp,
+    year: year === undefined ? US_TAX_YEAR : String(year),
+    baseLimit: limits.limit,
+    catchUp: limits.catchUp,
     catchUpBand,
     annualLimit,
     annualContribution,
     status,
-    limitsPublished: LIMITS_PUBLISHED,
+    limitsPublished: published,
   };
 }
 
