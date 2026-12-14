@@ -28,7 +28,7 @@
  * case, the address it can read never carries the figures, because the head boot
  * removes them before gtag.js is requested.
  */
-import { test, expect, type Browser, type BrowserContext } from '@playwright/test';
+import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
 const FIXTURE = '/dev-fixtures/url-state/';
 const AMOUNT = '41237';
@@ -37,6 +37,7 @@ const RESULT_41237 = 'Salary 41237, pension 0, region england, loan no';
 const CONSENT_KEY = 'calcrun-cookie-consent';
 /** The notice's failure sentence ("didn\u2019t", with a typographic apostrophe). */
 const CARRIED_OVER = /didn.t carry over/;
+const SHARE_NOTICE = 'Anyone with this link can see the figures you entered.';
 
 const GTAG_EMULATOR = `(function () {
   var ID = new URL(document.currentScript.src).searchParams.get('id');
@@ -99,7 +100,12 @@ interface Scenario {
 }
 
 async function instrumented(browser: Browser, baseURL: string, scenario: Scenario): Promise<{ context: BrowserContext; rec: Recorded }> {
-  const context = await browser.newContext({ baseURL, timezoneId: scenario.timezoneId, locale: 'en-GB' });
+  const context = await browser.newContext({
+    baseURL,
+    timezoneId: scenario.timezoneId,
+    locale: 'en-GB',
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
   const ownHost = new URL(baseURL).hostname;
   const rec: Recorded = { hits: [], requests: [], gtagScriptRequests: [], unexpected: [] };
   if (scenario.consent) {
@@ -146,6 +152,23 @@ async function expectNoLeak(rec: Recorded, needle = AMOUNT): Promise<void> {
     }
   }
 }
+
+/** The Copy link row of the real ShareButton panel (the notice sits in the same row). */
+const copyLinkItem = (page: Page) => page.locator('li').filter({ has: page.getByRole('button', { name: /Copy link|Copied/ }) });
+
+/** Make window.open record the URL instead of opening a provider window. */
+async function captureWindowOpen(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __opened: string[]; open: (u: string) => null };
+    w.__opened = [];
+    w.open = (u: string) => {
+      w.__opened.push(String(u));
+      return null;
+    };
+  });
+}
+
+const openedUrls = (page: Page) => page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
 
 const eventHits = (rec: Recorded, name: string) => rec.hits.filter((h) => h.params.get('en') === name);
 
@@ -209,7 +232,8 @@ test.describe('figures carried in the fragment never leave the page', () => {
       await page.getByTestId('share').click();
       const link = (await page.getByTestId('share-url').textContent())!;
       expect(link).toBe(`${base}${FIXTURE}#fx-salary=${AMOUNT}&fx-pension=0&fx-region=england&fx-loan=0`);
-      await expect(page.getByText('Anyone with this link can see the figures you entered.')).toBeVisible();
+      await page.getByRole('button', { name: 'Share', exact: true }).click();
+      await expect(copyLinkItem(page).locator('[data-share-notice]')).toHaveText(SHARE_NOTICE); // beside Copy link
 
       // The copied link, opened in a fresh browser (new context, no shared state), restores the same figures
       const fresh = await instrumented(browser, baseURL!, scenario);
@@ -281,6 +305,44 @@ test.describe('figures carried in the fragment never leave the page', () => {
     await expect.poll(() => eventHits(rec, 'state_transfer').length).toBe(1);
     await page.waitForTimeout(600);
     await expectNoLeak(rec, '50000');
+    await context.close();
+  });
+
+  for (const [hash, left] of [
+    ['#=41237', ''],
+    ['#%ZZ=41237', ''],
+    ['#faq&=41237', '#faq'],
+  ] as const) {
+    test(`a malformed state token leaves the address too, so no history-driven page view reads it: ${hash}`, async ({ browser, baseURL }) => {
+      const { context, rec } = await instrumented(browser, baseURL!, { timezoneId: 'Europe/London' });
+      const page = await context.newPage();
+      await page.goto(`${FIXTURE}${hash}`);
+      await expect(page.getByTestId('result')).toHaveText('Salary 35000, pension 5, region england, loan no');
+      expect(await page.evaluate(() => window.location.hash)).toBe(left);
+      expect(page.url()).not.toContain(AMOUNT);
+      await expect.poll(() => eventHits(rec, 'page_view').length).toBeGreaterThan(0);
+      // A later history-driven page view (an anchor click) reads the live address
+      await page.evaluate(() => {
+        window.location.hash = '#elsewhere';
+      });
+      await expect.poll(() => rec.hits.some((h) => h.params.get('live') === '1')).toBe(true);
+      // The link carried a figure nothing could bind: counted as a failed transfer
+      await expect.poll(() => eventHits(rec, 'state_transfer').length).toBe(1);
+      expect(eventHits(rec, 'state_transfer')[0].params.get('ep.outcome')).toBe('failed');
+      await page.waitForTimeout(500);
+      await expectNoLeak(rec);
+      await context.close();
+    });
+  }
+
+  test('a link key no field binds is counted as a failed transfer, without alarming the visitor', async ({ browser, baseURL }) => {
+    const { context, rec } = await instrumented(browser, baseURL!, { timezoneId: 'Europe/London' });
+    const page = await context.newPage();
+    await page.goto(`${START}&fx-bonus=9`);
+    await expect(page.getByTestId('result')).toHaveText(RESULT_41237);
+    await expect(page.locator('[data-url-restore-notice]')).toHaveCount(0);
+    await expect.poll(() => eventHits(rec, 'state_transfer').length).toBe(1);
+    expect(eventHits(rec, 'state_transfer')[0].params.get('ep.outcome')).toBe('failed');
     await context.close();
   });
 
@@ -369,6 +431,91 @@ test.describe('restore outcomes', () => {
     await page.getByTestId('reset').click();
     await expect(page.getByTestId('result')).toHaveText('Salary 35000, pension 5, region england, loan no');
     await expect(page.locator('[data-url-restore-notice]')).toHaveCount(0);
+    await context.close();
+  });
+});
+
+test.describe('the real Share control (review S2)', () => {
+  const PROVIDERS: Array<[string, string]> = [
+    ['Twitter / X', 'twitter.com/intent/tweet'],
+    ['Facebook', 'facebook.com/sharer/sharer.php'],
+    ['LinkedIn', 'linkedin.com/sharing/share-offsite'],
+    ['Reddit', 'reddit.com/submit'],
+  ];
+
+  test('Copy link carries the figures with the notice beside it; every social button shares the page only', async ({ browser, baseURL }) => {
+    const { context, rec } = await instrumented(browser, baseURL!, { timezoneId: 'Europe/London' });
+    const page = await context.newPage();
+    const base = new URL(baseURL!).origin;
+    await page.goto(START);
+    await expect(page.getByTestId('result')).toHaveText(RESULT_41237);
+    await captureWindowOpen(page);
+    const trigger = page.getByRole('button', { name: 'Share', exact: true });
+
+    for (const [label, host] of PROVIDERS) {
+      await trigger.click();
+      await expect(copyLinkItem(page).locator('[data-share-notice]')).toHaveText(SHARE_NOTICE);
+      await page.getByRole('button', { name: label }).click();
+      const urls = await openedUrls(page);
+      const url = urls[urls.length - 1];
+      expect(url, label).toContain(host);
+      expect(url, label).not.toContain('#');
+      expect(url, label).not.toContain('%23');
+      expect(url, label).not.toContain(AMOUNT);
+      expect(url, label).not.toContain('fx-');
+      expect(decodeURIComponent(new URL(url).searchParams.get('u') ?? new URL(url).searchParams.get('url') ?? ''), label).toBe(`${base}${FIXTURE}`);
+    }
+
+    await trigger.click();
+    await copyLinkItem(page).getByRole('button', { name: 'Copy link' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(
+      `${base}${FIXTURE}#fx-salary=${AMOUNT}&fx-pension=0&fx-region=england&fx-loan=0`,
+    );
+    await expect(copyLinkItem(page).locator('[data-share-notice]')).toHaveText(SHARE_NOTICE);
+
+    await page.waitForTimeout(500);
+    await expectNoLeak(rec); // including the share_tool events
+    expect(eventHits(rec, 'share_tool').length).toBeGreaterThan(0);
+    await context.close();
+  });
+
+  test('while a field failed to restore there is nothing to share', async ({ browser, baseURL }) => {
+    const { context } = await instrumented(browser, baseURL!, { timezoneId: 'Europe/London' });
+    const page = await context.newPage();
+    await page.goto(`${FIXTURE}#fx-salary=abc&fx-pension=3`);
+    await expect(page.getByTestId('result')).toHaveText('No result');
+    await page.getByRole('button', { name: 'Share', exact: true }).click();
+    await expect(page.locator('[data-share-blocked]')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Copy link' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Facebook' })).toHaveCount(0);
+    // Correcting the field brings the options back
+    const salary = page.getByLabel('Salary', { exact: true });
+    await salary.fill(AMOUNT);
+    await salary.press('Enter');
+    await expect(page.getByTestId('result')).toHaveText('Salary 41237, pension 3, region england, loan no');
+    await expect(page.locator('[data-share-blocked]')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
+    await context.close();
+  });
+
+  test('a calculator page with URL state off behaves as before: no notice, bare link, bare provider URLs', async ({ browser, baseURL }) => {
+    const { context } = await instrumented(browser, baseURL!, { timezoneId: 'Europe/London' });
+    const page = await context.newPage();
+    const base = new URL(baseURL!).origin;
+    const path = '/tools/income-and-planning/salary-uk/';
+    await page.goto(path);
+    await captureWindowOpen(page);
+    const trigger = page.getByRole('button', { name: 'Share', exact: true }).first();
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.click();
+    await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
+    await expect(page.locator('[data-share-notice]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Copy link' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`${base}${path}`);
+    await trigger.click();
+    await page.getByRole('button', { name: 'Facebook' }).click();
+    const urls = await openedUrls(page);
+    expect(urls[0]).toBe(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${base}${path}`)}`);
     await context.close();
   });
 });
