@@ -559,10 +559,15 @@ When starting a new session on this project:
      - Next steps are in the plan's Section 0, 1 Dec block.
    - **Session 9 (14 Dec 2026): an external (ChatGPT) review was triaged into the plan, and the
      order was revised.** See the plan's Section 0, session 9 block, which supersedes the 1 Dec
-     next steps. Three new W3 tasks: W3-INTRO-REV, W3-SEARCH and W3-GA-URL. W3-ROLL/W3-CTA moved
-     up and W3-CTA's scope was widened. Branches `nov26/scot-2027` (Scottish Budget row) and
-     `nov26/w3-rollover` (Decision B, must be live before 1 Jan 2027) were started. Nothing was
-     pushed.
+     next steps. The review files are in `docs/review-2026-12-external/`.
+     - Owner decision: the homepage intro becomes opt-in (reverses D2/J).
+     - Calculator figures will travel in the URL fragment, not the query (privacy page promise).
+     - New W3 tasks: W3-INTRO (opt-in + reverse-scroll fix), W3-SEARCH, W3-STATE, W3-GA-URL,
+       W3-AFF-NOTICE, W3-NAV-LABELS, W3-SCEN-ANSWER, UK-ROLLOVER. W3-ROLL/W3-CTA moved up and
+       W3-CTA's scope was widened.
+     - Batch 1 (Scottish Budget row + Decision B rollover + docs) is merged, gated and reviewed on
+       claude/master, waiting for the owner's push OK. Decision G is approved and goes as its own
+       push after it. w3-intro, w3-small and w3-state are in review or in progress.
    - **Session 7 (20 Nov 2026), history (superseded by session 8 above):** paused at a safe point;
      live was then `272ca0d`.
      - `nov26/w2-followups` was rebased onto `272ca0d`, with 3 conflicts resolved by the
