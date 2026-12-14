@@ -565,9 +565,10 @@ When starting a new session on this project:
      - New W3 tasks: W3-INTRO (opt-in + reverse-scroll fix), W3-SEARCH, W3-STATE, W3-GA-URL,
        W3-AFF-NOTICE, W3-NAV-LABELS, W3-SCEN-ANSWER, UK-ROLLOVER. W3-ROLL/W3-CTA moved up and
        W3-CTA's scope was widened.
-     - Batch 1 (Scottish Budget row + Decision B rollover + docs) is merged, gated and reviewed on
-       claude/master, waiting for the owner's push OK. Decision G is approved and goes as its own
-       push after it. w3-intro, w3-small and w3-state are in review or in progress.
+     - LIVE (14 Dec): batch 1 (Scottish Budget row + Decision B rollover + docs, `d868878`) and
+       Decision G (workers.dev and preview URLs off, `f62ed7c`). Both verified live.
+     - Batch 2 (w3-small, w3-intro, w3-state) is merged locally and reviewed; its gate is running, then
+       the owner's push OK. w3-nav-labels is in review.
      - **Homepage intro (true once w3-intro is pushed):** opt-in. There is no autoplay, and
        `calcrun.introSeen` is removed (the 3 Jul "plays ONCE per browsing session" text below is history).
        The control is "Watch the story", and GA4 `story_start` replaces `story_replay`.
