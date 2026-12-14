@@ -39,6 +39,10 @@ const fixtureHtml = import.meta.env.DEV ? await renderFixture() : '';
     <div id="fixture-root" set:html={fixtureHtml} />
   </main>
   <script is:inline type="module">
+    // Vite's React plugin wraps .tsx for Fast Refresh and throws without a preamble; no HMR is needed here.
+    window.$RefreshReg$ = () => {};
+    window.$RefreshSig$ = () => (type) => type;
+    window.__vite_plugin_react_preamble_installed__ = true;
     import('/src/components/dev/hydrate-fixture.tsx');
   </script>
 </BaseLayout>
