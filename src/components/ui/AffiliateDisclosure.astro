@@ -1,7 +1,10 @@
 ---
 /**
  * FTC-compliant affiliate disclosure banner.
- * Appears at the top of any page with affiliate links (below H1, above calculator).
+ * Appears at the top of a tool page that carries at least one PAID (tracked) affiliate
+ * link, below the H1 and above the calculator (W3-AFF-NOTICE: ToolPageLayout decides with
+ * pageHasPaidLink). A page whose provider cards are all unpaid has no banner; its cards say
+ * "We are not paid for these links" themselves.
  * Not dismissible -- FTC requires it to be visible.
  *
  * Compact on purpose (one bordered line, no icon chip) so it doesn't push

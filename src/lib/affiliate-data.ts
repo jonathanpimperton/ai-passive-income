@@ -261,6 +261,18 @@ export function partnersForPage(ids: string[], slug: string | undefined | null):
 }
 
 /**
+ * Whether any partner listed for a page is a paid (tracked) link, i.e. whether
+ * the page needs the "some links may be affiliate links" notice before the
+ * calculator (W3-AFF-NOTICE). A page whose cards are all unpaid says so at the
+ * cards and carries no top notice. On a page without a fixed region this counts
+ * partners the visitor's currency may hide in the browser: over-disclosing is
+ * the safe direction.
+ */
+export function pageHasPaidLink(ids: readonly string[] | undefined | null, slug: string | undefined | null): boolean {
+  return partnersForPage([...(ids ?? [])], slug).some((p) => p.tracked === true);
+}
+
+/**
  * Classic inline script for AffiliateLinks: sets <html data-currency-region>
  * (US | UK | EU) before the partner rows are parsed, from the stored currency
  * if valid, else the region default -- the same rule as currency.ts. Expects
