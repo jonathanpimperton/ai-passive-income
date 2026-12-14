@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import yaml from 'js-yaml';
 import { TOOLS } from './tools-data';
+import { resolveFiguresPlain } from './figures';
 import {
   buildSearchIndex,
   prepareIndex,
@@ -45,16 +46,19 @@ function collection(dir: string): Record<string, unknown>[] {
 }
 
 const toolMd = new Map(collection('tools').map((d) => [d.slug as string, d]));
+// Resolve `{{ ... }}` figure tokens exactly as the content collection does, so the index under test
+// carries the titles, descriptions and keywords the live /search-index.json carries.
+const resolved = (v: unknown): string | undefined => (typeof v === 'string' ? resolveFiguresPlain(v).text : undefined);
 const asArticle = (d: Record<string, unknown>): ArticleInput => ({
-  title: d.title as string,
+  title: resolved(d.title) as string,
   slug: d.slug as string,
-  description: d.description as string | undefined,
-  keywords: d.keywords as string[] | undefined,
+  description: resolved(d.description),
+  keywords: (d.keywords as string[] | undefined)?.map((k) => resolved(k) as string),
   toolSlug: d.toolSlug as string | undefined,
 });
 
 const entries: SearchEntry[] = buildSearchIndex({
-  tools: TOOLS.map((t) => ({ ...t, keywords: (toolMd.get(t.slug)?.keywords as string[]) || [] })),
+  tools: TOOLS.map((t) => ({ ...t, keywords: ((toolMd.get(t.slug)?.keywords as string[]) || []).map((k) => resolved(k) as string) })),
   scenarios: collection('scenarios').map(asArticle),
   comparisons: collection('comparisons').map(asArticle),
   methodologies: collection('methodologies').map(asArticle),
@@ -205,5 +209,76 @@ describe('other real queries from the review', () => {
     expect(resultLabel({ k: 'tool', u: '/tools/utility/qr-code/' })).toBe('Tool');
     expect(resultLabel({ k: 'tool', u: '/tools/debt-and-loans/mortgage-payment/' })).toBe('Calculator');
     expect(resultLabel({ k: 'row', u: '/x/#1' })).toBe('Answer');
+  });
+});
+
+// W3-SEARCH (session 9, external review 1C). Live evidence, 14 Dec 2026, UK selected: "pay rise" led with
+// the 100k childcare cliff and showed the 40k to 50k worked example second. Scenario titles are number-led,
+// so an article with the words in its headline beat the page that answers the question. The fix is the
+// pay-rise synonym class, curated scenario aliases and the whole-query alias bonus (search-index.ts).
+describe('pay rise queries (W3-SEARCH)', () => {
+  const UK_RISE = '/scenarios/pay-rise-shock-uk/';
+  const US_RAISE = '/scenarios/pay-rise-shock-us/';
+  const CHILDCARE = '/scenarios/100k-childcare-cliff-uk/';
+
+  for (const q of ['pay rise', 'payrise', 'pay increase', 'salary increase', 'Pay Rise', 'UK pay rise', 'a pay rise']) {
+    it(`UK visitor: "${q}" leads with the UK 40k to 50k worked example`, () => {
+      expect(urls(q, 'UK')[0]).toBe(UK_RISE);
+    });
+  }
+
+  it('the childcare cliff is still found for "pay rise", after the worked example', () => {
+    const r = urls('pay rise', 'UK');
+    expect(r).toContain(CHILDCARE);
+    expect(r.indexOf(CHILDCARE)).toBeGreaterThan(r.indexOf(UK_RISE));
+  });
+
+  for (const q of ['pay rise', 'payrise', 'pay increase', 'salary increase']) {
+    it(`US visitor: "${q}" does not lead with a UK-only page (the US raise page exists)`, () => {
+      expect(urls(q, 'US')[0]).toBe(US_RAISE);
+    });
+  }
+
+  it('no region known (EEA or other): "pay rise" still leads with a pay-rise worked example, not the childcare cliff', () => {
+    expect([UK_RISE, US_RAISE]).toContain(urls('pay rise')[0]);
+    expect(urls('pay rise').slice(0, 2).sort()).toEqual([UK_RISE, US_RAISE].sort());
+  });
+
+  it('"raise" and "pay raise" keep the US worked example first, whichever region is selected', () => {
+    for (const region of ['UK', 'US', undefined]) {
+      expect(urls('raise', region)[0]).toBe(US_RAISE);
+      expect(urls('pay raise', region)[0]).toBe(US_RAISE);
+    }
+  });
+
+  it('the neighbouring queries from the review keep their first result', () => {
+    // 50k after tax: the UK 50k page (UK selected, or nothing selected)
+    expect(urls('50k after tax', 'UK')[0]).toBe('/scenarios/50k-salary-uk-take-home/');
+    expect(urls('50k after tax')[0]).toBe('/scenarios/50k-salary-uk-take-home/');
+    // 100k childcare: the childcare cliff, with or without the pound sign, in either region
+    for (const q of ['100k childcare', '\u00a3100k childcare', '100k childcare cliff']) {
+      expect(urls(q, 'UK')[0]).toBe(CHILDCARE);
+      expect(urls(q, 'US')[0]).toBe(CHILDCARE);
+    }
+  });
+
+  it('the pay-rise class is directional: bare "rise" or "increase" is not rewritten', () => {
+    const q = parseQuery('pay rise');
+    expect(q.concepts).toHaveLength(1);
+    expect(q.concepts[0]).toEqual(expect.arrayContaining(['pay rise', 'payrise', 'pay increase', 'salary increase']));
+    expect(q.concepts[0]).not.toContain('raise');
+    expect(parseQuery('raise').concepts).toEqual([['raise']]);
+  });
+
+  it('a curated alias only outranks a headline mention for a whole-query match', () => {
+    // "pay rise take home" is a longer question: no alias bonus, so ranking stays word based
+    expect(urls('pay rise take home', 'UK')).toContain(UK_RISE);
+  });
+
+  it('the result is labelled "Worked example" in both label tables (no new badge variant)', () => {
+    expect(resultLabel({ k: 'scenario', u: UK_RISE })).toBe('Worked example');
+    const searchUi = readFileSync(join(ROOT, 'src', 'components', 'ui', 'SiteSearch.astro'), 'utf8');
+    expect(searchUi).toContain("scenario: 'Worked example'");
+    expect(searchUi).not.toContain('Worked answer');
   });
 });
