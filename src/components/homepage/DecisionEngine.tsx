@@ -1,8 +1,8 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 import { compoundInterest, formatCurrency, formatNumber } from '../../lib/calculator-utils';
-import { US_DEFAULT_TAX_YEAR, isUsTaxYear, type UsTaxYear } from '../../lib/us-rates';
-import { UK_TAX_YEAR } from '../../lib/uk-rates';
+import { US_DEFAULT_TAX_YEAR, getUsRates, isUsTaxYear, type UsTaxYear } from '../../lib/us-rates';
+import { UK_RATES_LAST_CHECKED, UK_TAX_YEAR } from '../../lib/uk-rates';
 import { AFFORDABILITY_DEFAULTS } from '../../lib/mortgage-affordability';
 import { defaultMortgageRateInfo, rateAttribution } from '../../lib/market-rates';
 import { getCurrencyConfig, setActiveCurrency, useActiveCurrency } from '../../lib/currency';
@@ -91,6 +91,14 @@ const BIG_NUMBER_CLASS =
   'text-2xl sm:text-4xl lg:text-5xl font-bold tabular-nums lining-nums result-number whitespace-nowrap';
 
 const UNIT_CLASS = 'text-sm text-neutral-500 mt-0.5';
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "2026-12-07" -> "7 December 2026", from the string alone so the server and browser render the same text. */
+function formatCheckedDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${d} ${MONTH_NAMES[m - 1]} ${y}`;
+}
 
 /* ── Shared pieces ───────────────────────────────────────── */
 
@@ -271,7 +279,7 @@ function MortgagePanel({
       <Announcer text={liveText} />
       {/* Result — capacity gauge */}
       <div className="space-y-3">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           <div>
             <p className="text-sm text-neutral-500 mb-1">{ok ? 'You could afford up to' : 'No home fits these limits'}</p>
             <p data-engine-answer="mortgage" className={BIG_NUMBER_CLASS}>{ok ? fmt(animatedPrice) : fmt(0)}</p>
@@ -351,7 +359,7 @@ function SnowballPanel({
       <Announcer text={`After ${SNOWBALL_YEARS} years: ${sym}${formatNumber(Math.round(result.finalBalance))}.`} />
       {/* Result — growth overpowering contributions */}
       <div className="space-y-3">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           <div>
             <p className="text-sm text-neutral-500 mb-1">After {SNOWBALL_YEARS} years</p>
             <p data-engine-answer="compound" className={BIG_NUMBER_CLASS}>
@@ -465,7 +473,7 @@ function RetirementPanel({
       <Announcer text={liveText} />
       {/* Result */}
       <div className="space-y-3">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           <div>
             <p className="text-sm text-neutral-500 mb-1">{label}</p>
             <p data-engine-answer="retire" className={BIG_NUMBER_CLASS}>{headline}</p>
@@ -563,6 +571,11 @@ function TakeHomePanel({
     ? `${UK_TAX_YEAR} rates, England, Wales and NI, no pension or student loan`
     : `${taxYear} federal tax and FICA, single filer, no state tax or 401(k)`;
 
+  // Proof beside the figure: the method page and the day the rates were last checked, from the
+  // same rates modules the tool pages read (never typed here). The US date follows the tax year shown.
+  const methodHref = isUK ? '/how-we-calculate/salary-uk/' : '/how-we-calculate/salary-us/';
+  const checkedOn = formatCheckedDate(isUK ? UK_RATES_LAST_CHECKED : getUsRates(taxYear).lastChecked);
+
   // A euro visitor has no euro tax model: the US figures show and no button looks chosen.
   const euro = currency === 'EUR';
 
@@ -599,6 +612,10 @@ function TakeHomePanel({
         </div>
         <p className="text-sm text-neutral-500">
           After {sym}{formatNumber(Math.round(result.totalDeductions))} a year in deductions · {basis}
+        </p>
+        <p className="text-xs text-neutral-500" data-engine-proof>
+          <a href={methodHref} className="underline underline-offset-2 hover:text-primary-700 transition-colors duration-150">How this is calculated</a>
+          {' · '}Rates last checked {checkedOn}
         </p>
         <SegmentedBar segments={segments} />
       </div>
