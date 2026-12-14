@@ -1,0 +1,23 @@
+---
+/**
+ * Dev-only test fixtures (plan W3-STATE / W3-GA-URL). `getStaticPaths` returns
+ * no paths outside `astro dev`, so `astro build` generates nothing here and
+ * nothing is deployed, indexed or in the sitemap. Used by
+ * tests/url-state-privacy.spec.ts, which needs a page with URL state ENABLED
+ * and the real BaseLayout (head boot, consent loader, GA config) before any
+ * real calculator is bound.
+ */
+import BaseLayout from '@layouts/BaseLayout.astro';
+import UrlStateFixture from '@components/dev/UrlStateFixture';
+
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { fixture: 'url-state' } }] : [];
+}
+---
+
+<BaseLayout title="URL state fixture" description="Dev-only test fixture." noindex>
+  <main id="main-content" class="mx-auto max-w-3xl px-4 py-10">
+    <h1 class="text-2xl font-semibold mb-6">URL state fixture</h1>
+    <UrlStateFixture client:load />
+  </main>
+</BaseLayout>
