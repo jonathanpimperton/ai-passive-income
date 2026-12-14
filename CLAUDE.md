@@ -543,7 +543,7 @@ When starting a new session on this project:
        Workers asset layer (`auto-trailing-slash`), not a 301. PL-2 gave 301s only to the
        retired scenario URLs.
    - **Maintenance (1 Dec 2026): Ofgem cap for Jan-Mar 2027 is LIVE (pushed `c60cf85..7f661d1`,
-     owner OK). Live = `7f661d1`.**
+     owner OK). Live was `7f661d1` then; since 14 Dec live is `f62ed7c` (see Session 9 below).**
      - Trigger: the Freshness run on Mon 30 Nov failed (`ofgem-price-cap` overdue).
      - The UK solar default tariff is now 32.69p/kWh (Ofgem, Direct Debit, excluding VAT; it
        was 26.32p). Electricity is VAT-free until 30 Jun 2027. The UK default payback is
