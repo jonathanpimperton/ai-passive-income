@@ -31,8 +31,29 @@ const isCurrent = (href: string) => currentPath === href;
 const shortName = (t: ToolMeta) =>
   t.name.replace(/ Calculator$/, '').replace(/ Converter$/, '').replace(/ Comparison$/, '').replace(/ Generator$/, '');
 
+/**
+ * Menu task names for the financial groups (W3-NAV-LABELS, external review 01 s2). Only the menu
+ * uses these: CATEGORIES keeps its names, slugs and URLs, and /tools/ and the homepage keep theirs.
+ * Each label names what the tools in that group do: the three retirement tools, the two salary tools,
+ * net worth and the emergency fund sit under "Take-home pay & planning"; the three tax and
+ * inflation tools under "Tax & inflation".
+ */
+const MENU_GROUP_LABELS = {
+  'saving-and-growth': 'Savings & investing',
+  'debt-and-loans': 'Borrowing & mortgages',
+  'income-and-planning': 'Take-home pay & planning',
+  economic: 'Tax & inflation',
+} as const;
+
+/** The plain question each mortgage tool answers, shown under its name wherever the menu lists it. */
+const MENU_HINTS: Record<string, string> = {
+  'mortgage-affordability': 'How much can I borrow?',
+  'mortgage-payment': 'What will I pay each month?',
+};
+
 const financialCategories = (['saving-and-growth', 'debt-and-loans', 'income-and-planning', 'economic'] as const).map((cat) => ({
   ...CATEGORIES[cat],
+  label: MENU_GROUP_LABELS[cat],
   tools: TOOLS.filter((t) => t.category === cat),
 }));
 const utilityTools = TOOLS.filter((t) => t.category === 'utility');
@@ -121,7 +142,10 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
                     <ul>
                       {cat.tools.map((tool) => (
                         <li>
-                          <a href={getToolPath(tool)} class="nav-panel-link" aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined} data-astro-prefetch="hover">{shortName(tool)}</a>
+                          <a href={getToolPath(tool)} class="nav-panel-link" aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined} data-astro-prefetch="hover">
+                            {shortName(tool)}
+                            {MENU_HINTS[tool.slug] && <span class="nav-hint">{MENU_HINTS[tool.slug]}</span>}
+                          </a>
                         </li>
                       ))}
                     </ul>
@@ -243,7 +267,12 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
           <p class="m-heading">Popular</p>
           <ul>
             {mobilePopular.map((tool) => (
-              <li><a href={getToolPath(tool)} class="m-link" aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined}>{shortName(tool)}</a></li>
+              <li>
+                <a href={getToolPath(tool)} class="m-link" aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined}>
+                  {shortName(tool)}
+                  {MENU_HINTS[tool.slug] && <span class="m-hint">{MENU_HINTS[tool.slug]}</span>}
+                </a>
+              </li>
             ))}
           </ul>
         </div>
@@ -263,7 +292,12 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
                 <div class="m-group-body" id={`m-group-${g.slug}`} inert>
                   <ul class="m-group-inner">
                     {g.tools.map((tool) => (
-                      <li><a href={getToolPath(tool)} class="m-link m-link-sub" aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined}>{shortName(tool)}</a></li>
+                      <li>
+                        <a href={getToolPath(tool)} class="m-link m-link-sub" aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined}>
+                          {shortName(tool)}
+                          {MENU_HINTS[tool.slug] && <span class="m-hint">{MENU_HINTS[tool.slug]}</span>}
+                        </a>
+                      </li>
                     ))}
                   </ul>
                 </div>
@@ -399,6 +433,15 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
   .nav-panel-link:hover { color: var(--color-primary-600); background: var(--color-neutral-50); }
   .nav-panel-link[aria-current='page'] { color: var(--color-primary-700); background: var(--color-primary-50); font-weight: 500; }
   .nav-more { color: var(--color-primary-700); font-weight: 600; }
+  /* The plain question under a mortgage tool's name: small secondary text, not a badge */
+  .nav-hint {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--color-neutral-600);
+  }
   .nav-panel-foot {
     margin-top: 0.75rem;
     padding-top: 0.75rem;
@@ -460,6 +503,14 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
   .m-link:hover { background: var(--color-neutral-50); }
   .m-link[aria-current='page'] { color: var(--color-primary-700); background: var(--color-primary-50); font-weight: 500; }
   .m-link-sub { padding-left: 1.25rem; }
+  .m-hint {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--color-neutral-600);
+  }
   .m-group-btn {
     display: flex;
     width: 100%;
