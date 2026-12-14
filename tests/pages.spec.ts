@@ -19,16 +19,29 @@ const mainH1 = '#main-content h1';
 // ════════════════════════════════════════════════════════════════
 
 test.describe('Homepage', () => {
-  test('first visit opens the theater with the question h1 and discovery links', async ({ page }) => {
+  test('first visit lands in daylight with the question h1, the engine and discovery links', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    // Fresh session: the scroll theater plays, h1 is the brand question
+    // Fresh browser: the story is opt-in, so the compact light hero plays no intro (W3-INTRO)
     const h1 = page.locator(mainH1).first();
     await expect(h1).toContainText('Get clarity on your financial decisions');
-    await expect(page.locator('#track')).toBeVisible();
+    expect(
+      await page.evaluate(() => {
+        const c = document.documentElement.classList;
+        return { seen: c.contains('intro-seen'), play: c.contains('intro-play') };
+      })
+    ).toEqual({ seen: true, play: false });
+    // Outside the story #track is not a box (display: contents; the compact hero inside it
+    // stays in normal flow), so check that the theater itself is off rather than the track.
+    expect(await page.locator('#track').evaluate((el) => getComputedStyle(el).display)).toBe('contents');
+    await expect(page.locator('section.chapter').first()).toBeHidden();
+    await expect(page.locator('#daylight-title')).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // The one opt-in control is offered
+    await expect(page.locator('#story-start')).toBeVisible();
 
-    // Discovery section has tool links in the DOM (below the fold pre-reveal)
+    // Discovery section has tool links in the DOM
     const discoverySection = page.locator('section.bg-neutral-50');
     const toolLinks = discoverySection.locator('a[href*="/tools/"]');
     expect(await toolLinks.count()).toBeGreaterThanOrEqual(6);
@@ -38,32 +51,7 @@ test.describe('Homepage', () => {
     expect(await compLinks.count()).toBeGreaterThanOrEqual(3);
   });
 
-  test('returning visit in the same session skips the theater', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    // Second navigation in the same session — the intro must not replay
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-
-    expect(
-      await page.evaluate(() => {
-        const c = document.documentElement.classList;
-        return { seen: c.contains('intro-seen'), play: c.contains('intro-play') };
-      })
-    ).toEqual({ seen: true, play: false });
-    // Outside intro mode #track is not a box (display: contents; the compact hero inside it
-    // stays in normal flow), so check that the theater itself is off rather than the track.
-    expect(await page.locator('#track').evaluate((el) => getComputedStyle(el).display)).toBe('contents');
-    await expect(page.locator('section.chapter').first()).toBeHidden();
-    await expect(page.locator('#daylight-title')).toBeVisible();
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
-    // The replay control is offered
-    await expect(page.locator('#replay-intro')).toBeAttached();
-  });
-
   test('decision engine renders with calculator result', async ({ page }) => {
-    // Land directly in daylight so the engine is at the top
-    await page.addInitScript(() => sessionStorage.setItem('calcrun.introSeen', '1'));
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
@@ -236,8 +224,6 @@ test.describe('Static pages', () => {
 
 test.describe('Navigation', () => {
   test('desktop dropdown shows tool links', async ({ page }) => {
-    // Land in daylight — the site nav lives there on the homepage
-    await page.addInitScript(() => sessionStorage.setItem('calcrun.introSeen', '1'));
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
@@ -259,8 +245,6 @@ test.describe('Navigation', () => {
 
 test.describe('Dark mode', () => {
   test('toggle adds data-theme="dark" to html', async ({ page }) => {
-    // Land in daylight — the theme toggle lives in the site nav there
-    await page.addInitScript(() => sessionStorage.setItem('calcrun.introSeen', '1'));
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 

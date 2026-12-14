@@ -1,25 +1,29 @@
 ---
 /**
- * HOMEPAGE — "The Number Theater" (R2.1), constrained per plan-2026-11 D2.
+ * HOMEPAGE — "The Number Theater" (R2.1), OPT-IN since 14 Dec 2026 (plan-2026-11, session 9;
+ * reverses D2).
  *
- * Scroll-driven cinematic opening: obsidian theater -> three data chapters
+ * Scroll-driven cinematic story: obsidian theater -> three data chapters
  * (Grow / Keep / Owe) told by one morphing line -> dawn handoff into the
  * light product (live engine, decision board, bento, discovery, close).
  *
- * When the intro plays (head gate below, html.intro-play):
- * - once per BROWSER (localStorage via calcrunStore; the old per-session
- *   sessionStorage flag is still honoured), and never for visitors arriving
- *   from another CalcRun page, the installed app (display-mode standalone),
- *   reduced-motion users, embeds or deep links (#...) (HOME-CHROME-01);
- * - reload and Back keep the intro for that history entry (history.state),
- *   so the browser restores scroll into the same layout (HOME-CHROME-03);
- *   rotating mid-intro keeps the timeline position (HOME-CHROME-14);
+ * Every visit lands in daylight (html.intro-seen): a compact light hero with the
+ * H1, then the product directly, so the header, search and the first tool routes
+ * sit in the first viewport. The story plays only when the visitor presses
+ * "Watch the story" (#story-start), which marks the history entry
+ * (history.state.calcrunIntro) and reloads into the theater (html.intro-play):
+ * - reload and Back keep the story for that history entry, so the browser
+ *   restores scroll into the same layout (HOME-CHROME-03); rotating mid-story
+ *   keeps the timeline position (HOME-CHROME-14);
+ * - nothing is stored in localStorage or sessionStorage for it (the old
+ *   calcrun.introSeen flag is retired and cleared from browsers that hold it);
  * - the real site header (menus + search) is visible throughout, in a night
  *   tone over the theater (HOME-CHROME-01);
- * - no scroll snapping (HOME-CHROME-02).
- *
- * Otherwise (html.intro-seen, and with no JavaScript) the theater collapses to
- * a compact light hero holding the same H1 and the product follows directly.
+ * - no scroll snapping (HOME-CHROME-02);
+ * - the active chapter is derived from the timeline's time, so scrolling in
+ *   either direction leaves exactly the visible chapter clickable and focusable
+ *   (W3-INTRO-REV); the others are inert.
+ * With no JavaScript the page is the daylight page and the control is hidden.
  *
  * Crawlable and accessible (HOME-CHROME-12/15, GROWTH-SEO-01, A11Y-PERF-14,
  * F-21): one noun H1 in the first viewport in every mode; product sections
@@ -206,49 +210,42 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
   title="CalcRun: UK & US Money Calculators - Salary, Mortgage, Tax"
   description="Salary, mortgage, compound interest, retirement and tax calculators for the UK and US, with charts and plain-English explanations. No signup, no ads."
   structuredData={[websiteSchema]}
-  skipTo="daylight"
+  skipTo="daylight-title"
   skipLabel="Skip to the calculators"
 >
-  {/* Pre-paint intro gate (plan D2). calcrunStore comes from BaseLayout's boot script. */}
+  {/* Pre-paint story gate (opt-in, session 9). calcrunStore comes from BaseLayout's boot script. */}
   <script is:inline slot="head">
     (function () {
       var d = document.documentElement;
-      var K = 'calcrun.introSeen';
+      // The story used to autoplay once per browser behind this flag. It is retired:
+      // clear it where earlier visits left it, so nothing stale stays on the device.
+      calcrunStore.remove('calcrun.introSeen');
+      calcrunStore.sremove('calcrun.introSeen');
       var st = null;
       try { st = history.state; } catch (e) { st = null; }
       var reduced = false;
-      var standalone = false;
       try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { reduced = false; }
-      try { standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; } catch (e) { standalone = false; }
       var framed = false;
       try { framed = window.self !== window.top; } catch (e) { framed = true; }
       var embed = framed || /[?&]embed(?:[=&]|$)/.test(location.search);
-      var sameOrigin = false;
-      try { sameOrigin = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) { sameOrigin = false; }
-      var seen = calcrunStore.get(K) === '1' || calcrunStore.sget(K) === '1';
-      // Reload or Back/Forward into an entry that played the intro (or asked to replay it)
-      // keeps it, so the browser restores scroll into the same layout. A fresh
-      // navigation to "/" (even from "/" itself) does not.
+      // The story plays only when this history entry was marked by the "Watch the story"
+      // control (history.state.calcrunIntro), and only on a reload or Back/Forward into it,
+      // so the browser restores scroll into the same layout. A fresh navigation to "/"
+      // (even from "/" itself) is the daylight page.
       var navType = '';
       try {
         var navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
         navType = navEntry ? navEntry.type : (performance.navigation && performance.navigation.type === 1 ? 'reload' : performance.navigation && performance.navigation.type === 2 ? 'back_forward' : '');
       } catch (e) { navType = ''; }
-      var keep = !!(st && st.calcrunIntro === 1) && (navType === 'reload' || navType === 'back_forward');
-      var play = !embed && (keep || (!seen && !sameOrigin && !standalone && !reduced && !location.hash));
+      var play = !embed && !!(st && st.calcrunIntro === 1) && (navType === 'reload' || navType === 'back_forward');
       if (play) {
         d.classList.add('intro-play');
         if (reduced) d.classList.add('intro-static');
-        calcrunStore.set(K, '1');
-        try {
-          var next = {};
-          if (st && typeof st === 'object') { for (var p in st) { if (Object.prototype.hasOwnProperty.call(st, p)) next[p] = st[p]; } }
-          next.calcrunIntro = 1;
-          history.replaceState(next, '');
-        } catch (e) { /* history unavailable: reload simply shows the product */ }
       } else {
         d.classList.add('intro-seen');
-        // A same-URL navigation can carry the old entry's state: drop the intro mark
+        // Embedded or framed: the story never plays here, so its control is not offered
+        if (embed) d.classList.add('intro-embed');
+        // A same-URL navigation can carry the old entry's state: drop the story mark
         if (st && st.calcrunIntro === 1) {
           try {
             var kept = {};
@@ -265,7 +262,7 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
   {/* ── The theater: a 700vh scroll track driving a sticky stage (intro mode only) ── */}
   <div class="track" id="track">
     <div class="stage">
-      <a href="#daylight" class="stage-skip" id="story-skip">Skip to the calculators &rarr;</a>
+      <a href="#daylight-title" class="stage-skip" id="story-skip">Skip to the calculators &rarr;</a>
 
       {/* Chapter washes (parallax layer) */}
       <div class="wash" id="wash-grow"></div>
@@ -344,6 +341,15 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
             if (!n) d.classList.remove('has-recents');
           })();
         </script>
+        {/* The story is opt-in: one control, in the compact hero (script-dependent, so hidden without JS).
+            The note is a live region for the one case where the story cannot start. */}
+        <p class="hero-story">
+          <button type="button" id="story-start" class="hero-story-btn" aria-describedby="story-start-note">
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+            Watch the story
+          </button>
+          <span class="hero-story-note" id="story-start-note" role="status"></span>
+        </p>
         <div class="scroll-cue" id="scroll-cue" aria-hidden="true">
           <span class="cue-line"></span>
           <span class="cue-label">scroll</span>
@@ -381,7 +387,7 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
     <section class="d-section d-engine">
       <div class="d-inner">
         <p class="d-kicker">Your turn</p>
-        <h2 class="d-title" id="daylight-title">Run your numbers</h2>
+        <h2 class="d-title" id="daylight-title" tabindex="-1">Run your numbers</h2>
         <p class="d-sub">The same questions, live — answers as you type. No signup, no ads.</p>
         <div class="d-engine-wrap">
           <DecisionEngine client:idle retireDefault={retireDefault} />
@@ -555,7 +561,6 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
           <span class="trust-item">Every calculator documents its formula</span>
         </p>
         <p class="d-close-link"><a href="/scenarios/">Browse <span class="tabular-nums">{SCENARIO_PAGE_COUNT}</span> worked scenarios &rarr;</a></p>
-        <p class="d-replay"><button type="button" id="replay-intro">&#8634; Watch the intro again</button></p>
       </div>
     </section>
   </div>
@@ -641,19 +646,41 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
     }
     .hero-recents-list a:hover { color: var(--color-primary-700); border-color: var(--color-primary-600); }
 
-    .d-replay { display: none; margin: 18px 0 0; }
-    html.intro-seen .d-replay { display: block; }
-    .d-replay button {
+    /* "Watch the story": the one opt-in control. Needs JavaScript (html.js), and the theater
+       has its own skip control, so it is shown only in the daylight page. */
+    .hero-story { display: none; margin: 4px 0 0; }
+    html.js:not(.intro-play):not(.intro-embed) .hero-story { display: block; }
+    .hero-story-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+      padding: 4px 12px;
       background: none;
       border: none;
-      padding: 6px 8px;
+      border-radius: 8px;
       font: inherit;
-      font-size: 13px;
+      font-size: 14px;
+      font-weight: 500;
       color: var(--color-neutral-600);
+      text-decoration: underline;
+      text-underline-offset: 3px;
       cursor: pointer;
-      transition: color 0.2s ease;
+      transition: color 0.15s ease;
     }
-    .d-replay button:hover { color: var(--color-primary-600); }
+    .hero-story-btn:hover { color: var(--color-primary-700); }
+    .hero-story-btn[aria-disabled="true"] { cursor: default; text-decoration: none; }
+    .hero-story-note { display: block; font-size: 13px; color: var(--color-neutral-600); }
+    /* The live region stays rendered while empty (a status that is display:none is not announced),
+       but takes no room until it has something to say */
+    .hero-story-note:empty {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
 
     /* ════ Intro mode: the theater ════ */
     /* :has(#track) pins this to the homepage even if the bundler ever merges
@@ -957,7 +984,8 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
       background: var(--color-bg);
       color: var(--color-neutral-900);
     }
-    .daylight:focus { outline: none; }
+    .daylight:focus,
+    #daylight-title:focus { outline: none; }
     .d-section { padding: clamp(64px, 11vh, 130px) 24px; }
     .d-engine { padding-top: clamp(28px, 5vh, 56px); }
     html.intro-play .d-engine { padding-top: clamp(40px, 7vh, 80px); }
@@ -1216,6 +1244,18 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
       html.intro-play .stage-skip { top: 76px; right: 16px; font-size: 13px; padding: 7px 11px; }
     }
 
+    /* Phones: 16px text and a 44px touch target. The negative block margin keeps the layout
+       footprint at about 33px (the extra target height overlaps plain text above and below), and
+       that footprint is taken back from the hero's top padding and the engine's top padding, so
+       everything from "Run your numbers" down sits exactly where it did before the control (the
+       engine's tap-to-open scrolling is position-sensitive: engine.spec 360px failed about 1 run
+       in 5 when the page below the hero moved by these 33px). */
+    @media (max-width: 640px) {
+      .hero-story-btn { min-height: 44px; padding: 10px 14px; font-size: 16px; margin-block: -8px; }
+      html.js:not(.intro-play):not(.intro-embed) .act-0 { padding-top: calc(clamp(40px, 7vh, 72px) - 18px); }
+      html.js:not(.intro-play):not(.intro-embed) .d-engine { padding-top: calc(clamp(28px, 5vh, 56px) - 15px); }
+    }
+
     /* ════ Reduced motion ════ */
     @media (prefers-reduced-motion: reduce) {
       .cue-line { animation: none; opacity: 0.7; }
@@ -1225,6 +1265,7 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
     html.intro-play.intro-static .stage { position: static; height: auto; overflow: visible; }
     html.intro-play.intro-static .act { position: static; min-height: 92vh; opacity: 1 !important; visibility: visible !important; }
     html.intro-play.intro-static .mask-inner { transform: none; }
+    html.intro-play.intro-static .chapter { pointer-events: auto; }
     html.intro-play.intro-static .figure-row { transform: none; opacity: 1; }
     html.intro-play.intro-static .line-stage,
     html.intro-play.intro-static .wash,
@@ -1244,7 +1285,22 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
     const ga = (name: string, params?: Record<string, string>) =>
       (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag?.('event', name, params);
 
-    if (!reducedMotion || playing) {
+    const usesScrollTrigger = !reducedMotion || playing;
+
+    /* The "Watch the story" click puts this history entry in "manual" scroll restoration for its one
+       reload (see the click handler). It must not stay that way: Back or a reload in the middle of the
+       story would reopen it at the top. The browser decides about restoring a position while the page
+       loads, so hand the entry back to "auto" at the first scroll, long after that. ScrollTrigger
+       reads the mode when it registers and writes that value back on every refresh (and sets
+       "manual" itself while it starts up), so tell it too: clearScrollMemory('auto') sets both. */
+    if ('scrollRestoration' in history && history.scrollRestoration === 'manual') {
+      window.addEventListener('scroll', () => {
+        if (usesScrollTrigger) ScrollTrigger.clearScrollMemory('auto');
+        else history.scrollRestoration = 'auto';
+      }, { once: true, passive: true });
+    }
+
+    if (usesScrollTrigger) {
       gsap.registerPlugin(ScrollTrigger);
 
       /* R2.1: anything that changes the daylight's height after load (the
@@ -1334,6 +1390,43 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
         }
       };
 
+      /* Chapter interactivity is a pure function of the timeline's time (W3-INTRO-REV).
+         It used to be set by one-way timeline callbacks, which scrubbing backwards repeats
+         instead of undoing, so after Owe it -> Keep it the visible chapter stayed
+         pointer-events: none while the hidden one stayed active. Each chapter is
+         live in [from, to): .active (pointer events), no inert (focus + assistive
+         technology). Everything else is inert, so hidden chapters can take neither
+         a click, nor focus, nor a screen reader's attention. */
+      const chapterEls = new Map<string, HTMLElement>(
+        Array.from(document.querySelectorAll<HTMLElement>('.chapter')).map((el) => [el.id.replace('chapter-', ''), el]),
+      );
+      const liveWindows: Record<string, { from: number; to: number }> = {};
+      const chapterLive = new Map<string, boolean>();
+      chapterEls.forEach((el, id) => { el.toggleAttribute('inert', true); chapterLive.set(id, false); });
+
+      const syncChapters = (t: number) => {
+        // Read focus first: making a chapter inert can blur what is inside it
+        const focused = document.activeElement;
+        let focusLost = false;
+        chapterEls.forEach((el, id) => {
+          const w = liveWindows[id];
+          const live = !!w && t >= w.from && t < w.to;
+          if (chapterLive.get(id) === live) return;
+          chapterLive.set(id, live);
+          el.classList.toggle('active', live);
+          el.toggleAttribute('inert', !live);
+          if (live) mark(id);
+          else if (focused && el.contains(focused)) focusLost = true;
+        });
+        // A focused control in a chapter that stopped being live would silently drop focus to the
+        // page. Hand it to the live chapter's first link, or to the skip control.
+        if (focusLost) {
+          const liveChapter = Array.from(chapterEls).find(([id]) => chapterLive.get(id))?.[1];
+          const next = liveChapter?.querySelector<HTMLElement>('a[href]') ?? document.getElementById('story-skip');
+          next?.focus({ preventScroll: true });
+        }
+      };
+
       /* Dark theme: the dawn grades into the dark product surface instead of paper */
       const isDark = html.getAttribute('data-theme') === 'dark';
       const bgFinal = getComputedStyle(html).getPropertyValue('--color-bg').trim() || (isDark ? '#121418' : '#FCFCFA');
@@ -1349,6 +1442,8 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
       /* ── Master timeline, scrubbed over the track ── */
       const tl = gsap.timeline({
         defaults: { ease: 'none' },
+        // `this` is the timeline: it is called while the timeline is still being constructed
+        onUpdate(this: gsap.core.Timeline) { syncChapters(this.time()); },
         scrollTrigger: {
           trigger: '#track',
           start: 'top top',
@@ -1384,13 +1479,10 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
         tl.fromTo(`#chapter-${id} .chapter-index`, { opacity: 0 }, { duration: 4, opacity: 1, ease: 'sine.out' }, at);
         tl.to(`#chapter-${id} .mask-inner`, { duration: 3.6, y: 0, ease: 'power3.out', stagger: 0.45 }, at + 0.5);
         tl.to(`#chapter-${id} .figure-row`, { duration: 3, y: 0, opacity: 1, ease: 'power3.out', stagger: 0.6 }, at + 1.8);
-        tl.add(() => {
-          document.getElementById(`chapter-${id}`)?.classList.add('active');
-          mark(id);
-        }, at + 1);
+        liveWindows[id] = { from: at + 1, to: Infinity };
       };
       const chapterOut = (id: string, at: number) => {
-        tl.add(() => document.getElementById(`chapter-${id}`)?.classList.remove('active'), at);
+        liveWindows[id].to = at;
         tl.to(`#chapter-${id} .mask-inner`, { duration: 2.4, y: '-112%', ease: 'power2.in', stagger: 0.18 }, at);
         tl.to(`#chapter-${id} .figure-row`, { duration: 2.4, y: -20, opacity: 0, ease: 'power2.in', stagger: 0.18 }, at);
         tl.to(`#chapter-${id} .chapter-index`, { duration: 2.4, opacity: 0, ease: 'sine.in' }, at);
@@ -1522,6 +1614,7 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
         }
         anchor.w = window.innerWidth;
         savedProgress = null;
+        syncChapters(tl.time());
       });
 
       /* Skip: jump straight to the daylight product (native anchor as fallback) */
@@ -1530,7 +1623,9 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
         const target = document.getElementById('daylight');
         if (target) {
           window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY, behavior: 'instant' as ScrollBehavior });
-          target.focus({ preventScroll: true });
+          /* Focus the small heading, not the whole #daylight container: the cookie notice moves the
+             page whenever the control that gains focus overlaps it, and the container always does. */
+          document.getElementById('daylight-title')?.focus({ preventScroll: true });
         }
         ga('story_skip');
       });
@@ -1564,26 +1659,32 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
       });
     }
 
-    /* ── Replay: mark this history entry to play the intro, then start from the top ── */
-    document.getElementById('replay-intro')?.addEventListener('click', () => {
+    /* ── Watch the story (opt-in): mark this history entry as the story's, then reload into the
+       theater from the top. The mark lives in history.state only: nothing is stored on the device. ── */
+    const storyStart = document.getElementById('story-start') as HTMLButtonElement | null;
+    storyStart?.addEventListener('click', () => {
+      if (storyStart.getAttribute('aria-disabled') === 'true') return;
       try {
         history.replaceState({ ...(history.state || {}), calcrunIntro: 1 }, '');
       } catch {
-        // history unavailable: clear the "seen" flags so the reload plays the intro
-        const store = (window as unknown as { calcrunStore?: { remove(k: string): boolean; sremove(k: string): boolean } }).calcrunStore;
-        store?.remove('calcrun.introSeen');
-        store?.sremove('calcrun.introSeen');
+        // Page history is blocked here (sandboxed frame, locked-down browser): say so, do not reload
+        // into nothing. aria-disabled (not disabled) keeps focus on the button.
+        storyStart.setAttribute('aria-disabled', 'true');
+        const note = document.getElementById('story-start-note');
+        if (note) note.textContent = 'The story cannot start in this browser.';
+        return;
       }
-      ga('story_replay');
-      // Without this the browser restores the pre-reload scroll position and
-      // the theater reopens mid-track instead of at the question
+      ga('story_start');
+      /* The reload must open the theater at the question. Left on "auto", Chromium restores a
+         position derived from the daylight page's layout into the 700vh theater (measured: 252px
+         down at first, 439px once the page has loaded, at 1363x936), so the visitor misses the
+         opening question. So the entry is "manual" for this one reload; the story page hands it
+         back to "auto" at the first scroll (top of this script), so Back and reload inside the story
+         restore the chapter. The page scrolls smoothly (global.css): jump instantly so the offset
+         saved for the reload is 0, not a mid-animation value. */
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: 'instant' });
       location.reload();
     });
-    // Hand scroll restoration back to the browser for normal navigation
-    if ('scrollRestoration' in history && history.scrollRestoration === 'manual') {
-      history.scrollRestoration = 'auto';
-    }
   </script>
 </BaseLayout>
