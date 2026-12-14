@@ -29,7 +29,7 @@
  *   them from the address with `history.replaceState` (a section anchor stays;
  *   a fragment with no `key=value` pair is an anchor and is left alone). The
  *   functions here do the same if that boot is absent (the fallback path), and
- *   re-run it on `hashchange` (a link pasted into an open tool).
+ *   re-run it on `popstate` / `hashchange` (a link pasted into an open tool).
  * - `history.state` survives reload and Back/Forward in that tab and nowhere
  *   else. Nothing is written to localStorage or sessionStorage, so there is no
  *   "last salary" for the next visitor on a shared computer.
@@ -592,6 +592,12 @@ function onArrival(w: StateWindow): void {
   scheduleArrivalEvent();
 }
 
+/** A fragment navigation fires `popstate` first: take any state out of the address as early as possible. */
+function onPopState(): void {
+  const w = stateWindow();
+  if (w && ingestLocationFragment(w)) onArrival(w);
+}
+
 function onHashChange(): void {
   const w = stateWindow();
   if (!w) return;
@@ -607,6 +613,7 @@ function init(): void {
   stash = new Map(readStashPairs(w));
   lastWritten = serialiseStateFragment(stash);
   w.addEventListener('pagehide', flushUrlState);
+  w.addEventListener('popstate', onPopState);
   w.addEventListener('hashchange', onHashChange);
   w.addEventListener(URL_STATE_ARRIVE_EVENT, () => onArrival(w));
 }
@@ -667,6 +674,17 @@ export function clearRestoreOutcomes(): void {
   outcomes.clear();
   publish();
   scheduleWrite();
+}
+
+/**
+ * True when the link or history.state carried a value for this key (restored,
+ * adjusted or failed) and it has not been corrected yet. SliderInput uses it to
+ * ignore the range thumb's pre-hydration position, a coarse proxy that the
+ * browser's own form restoration on Back would otherwise apply over the exact
+ * value from history.state.
+ */
+export function hasRestoreOutcome(key: string): boolean {
+  return outcomes.has(key);
 }
 
 /** Keys in the arrival state that no bound field owns (diagnostics; not shown to visitors). */

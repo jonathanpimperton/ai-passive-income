@@ -131,6 +131,18 @@ describe('head boot', () => {
     expect(heard).toEqual(['arrive']);
   });
 
+  it('has the figures out of the address before any later popstate or hashchange listener (e.g. an analytics history listener) runs', () => {
+    const b = createFakeBrowser(PAGE);
+    runBoot(b); // the head boot registers first
+    const seen: string[] = [];
+    // What gtag.js would do after it loads: read the live address on history events
+    b.window.addEventListener('popstate', () => seen.push(`popstate:${b.location.href}`));
+    b.window.addEventListener('hashchange', () => seen.push(`hashchange:${b.location.href}`));
+    b.navigateHash('#uk-salary=41237&uk-pension=0');
+    expect(seen).toEqual([`popstate:${PAGE}`, `hashchange:${PAGE}`]);
+    expect(seen.join('')).not.toContain('41237');
+  });
+
   it('drives bound fields through the arrive event when both are present', () => {
     const b = createFakeBrowser(PAGE);
     runBoot(b);

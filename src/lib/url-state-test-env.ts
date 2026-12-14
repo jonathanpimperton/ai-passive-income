@@ -64,7 +64,7 @@ export interface FakeBrowser {
   };
   location: FakeLocation;
   history: FakeHistory;
-  /** Same-document navigation to a URL that differs only in its fragment: sets it and fires `hashchange`. */
+  /** Same-document navigation to a URL that differs only in its fragment: sets it, then fires `popstate` and `hashchange` (in that order, as browsers do). */
   navigateHash(hash: string): void;
 }
 
@@ -91,6 +91,7 @@ export function createFakeBrowser(href: string, state: unknown = null): FakeBrow
       location.setSilently(`${location.pathname}${location.search}${hash}`);
       // A fragment navigation starts a new history entry with no state
       history.state = null;
+      target.dispatchEvent(new Event('popstate'));
       target.dispatchEvent(new Event('hashchange'));
     },
   };

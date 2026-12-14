@@ -48,7 +48,7 @@ import type { CSSProperties } from 'react';
 import { formatForInput, parseNumericInput, rangePickedSmallerReading, type ParseFailureReason } from '../../lib/parse-number';
 import { getActiveCurrency, useActiveCurrency, type CurrencyCode } from '../../lib/currency';
 import { currentPageSlug, fixedCurrencyFor } from '../../lib/affiliate-data';
-import { useUrlNumberSync } from '../../lib/url-state';
+import { hasRestoreOutcome, useUrlNumberSync } from '../../lib/url-state';
 
 interface SliderInputProps {
   label: string;
@@ -431,7 +431,8 @@ function SliderInput({
 
   /* -- URL state (no-op unless inside an enabled provider) -- */
   const applyExternal = useCallback((v: number) => onChangeRef.current(v), []);
-  const markUrlEdited = useUrlNumberSync(urlKey === false ? null : (urlKey ?? id), value, applyExternal, { min: hardMin, max: hardMax }, { label });
+  const urlStateKey = urlKey === false ? null : (urlKey ?? id);
+  const markUrlEdited = useUrlNumberSync(urlStateKey, value, applyExternal, { min: hardMin, max: hardMax }, { label });
   markUrlEditedRef.current = markUrlEdited;
 
   /* -- Hydration reconcile: runs once, before anything can re-render -- */
@@ -464,7 +465,10 @@ function SliderInput({
         return;
       }
     }
-    if (rangeEl && rangeEl.value !== sanitizedDefault(rangeEl)) {
+    // A value restored from a link or history.state is exact; the thumb's position (which the browser
+    // also restores on Back, snapped to the step) is only a coarse copy of it, so it must not win.
+    const restoredFromUrl = urlStateKey !== null && hasRestoreOutcome(urlStateKey);
+    if (rangeEl && !restoredFromUrl && rangeEl.value !== sanitizedDefault(rangeEl)) {
       const pos = parseFloat(rangeEl.value);
       if (Number.isFinite(pos)) {
         const v = useNonLinear ? virtualToValue(pos, min, max, step) : Math.min(max, Math.max(min, pos));

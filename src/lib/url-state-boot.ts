@@ -25,9 +25,13 @@
  *   `window.calcrunStateArrived` is set to true.
  * - If `replaceState` is refused (sandboxed frame), the pairs are kept in
  *   `window.calcrunStateIn` for this page life instead; the address is left as is.
- * - `hashchange` is handled the same way (a share link pasted into the address
- *   bar of an already open tool), then `calcrun:statearrive` is dispatched so
- *   bound calculators re-read their state.
+ * - `popstate` and `hashchange` are handled the same way (a share link pasted
+ *   into the address bar of an already open tool, or clicked on its page), then
+ *   `calcrun:statearrive` is dispatched so bound calculators re-read their
+ *   state. Browsers fire `popstate` BEFORE `hashchange` for a fragment
+ *   navigation, so listening to `popstate` too is what keeps the figures out of
+ *   the address before a later-registered analytics history listener runs
+ *   (listeners run in registration order, and this script registers first).
  * - Nothing is written to localStorage or sessionStorage, and nothing throws.
  *
  * src/lib/url-state.ts implements the same split in TypeScript for the
@@ -61,4 +65,5 @@ export const URL_STATE_INLINE_JS =
   'return true}' +
   'function fire(){try{window.dispatchEvent(new Event("' + URL_STATE_ARRIVE_EVENT + '"))}' +
   'catch(e){var ev=document.createEvent("Event");ev.initEvent("' + URL_STATE_ARRIVE_EVENT + '",false,false);window.dispatchEvent(ev)}}' +
-  'take();window.addEventListener("hashchange",function(){if(take())fire()})})();';
+  'function on(){if(take())fire()}' +
+  'take();window.addEventListener("popstate",on);window.addEventListener("hashchange",on)})();';
