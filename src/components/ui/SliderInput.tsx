@@ -29,9 +29,14 @@
  *   update is a React transition, so dragging or arrow-keying never blocks
  *   the next frame on slow phones. The component is memoised.
  *
- * URL state (CO-8)
- * - Inside an enabled <UrlStateProvider>, the value syncs to `?<id>=` (or
- *   `?<urlKey>=`). Outside one (the default) nothing touches the URL.
+ * URL state (CO-8, W3-STATE)
+ * - Inside an enabled <UrlStateProvider>, the value is bound to the fragment
+ *   state under `<id>` (or `<urlKey>`): restored once after hydration from a
+ *   link or history.state, and offered to Share links with its explicit value.
+ *   A restore that had to clamp the number, or could not read it, is reported
+ *   with this input's label (UrlRestoreNotice); a visitor commit (typing,
+ *   dragging, keys) clears that report. Outside a provider (the default)
+ *   nothing happens.
  *
  * Non-linear scaling: when a slider has >250 discrete positions (e.g. $0-$10M
  * at $5K step), it switches to quadratic mapping. This gives the lower
@@ -384,6 +389,7 @@ function SliderInput({
 
   /* Latest props for event handlers, timers and effects. */
   const onChangeRef = useRef(onChange);
+  const markUrlEditedRef = useRef<() => void>(() => {});
   const latest = useRef({ value, rangeValue, convention, hardMin, hardMax, negativeOk, prefix, suffix });
   useIsoLayoutEffect(() => {
     onChangeRef.current = onChange;
@@ -418,13 +424,15 @@ function SliderInput({
     });
     setError(result.error);
     setNotice(result.notice);
+    if (result.value !== null) markUrlEditedRef.current(); // a valid commit corrects a restored field, even to the same value
     const next = result.value ?? baseline; // unreadable or empty: back to the value before the edit
     if (!Object.is(next, L.value)) onChangeRef.current(next);
   }, []);
 
   /* -- URL state (no-op unless inside an enabled provider) -- */
   const applyExternal = useCallback((v: number) => onChangeRef.current(v), []);
-  useUrlNumberSync(urlKey === false ? null : (urlKey ?? id), value, applyExternal, { min: hardMin, max: hardMax });
+  const markUrlEdited = useUrlNumberSync(urlKey === false ? null : (urlKey ?? id), value, applyExternal, { min: hardMin, max: hardMax }, { label });
+  markUrlEditedRef.current = markUrlEdited;
 
   /* -- Hydration reconcile: runs once, before anything can re-render -- */
   useIsoLayoutEffect(() => {
@@ -517,6 +525,7 @@ function SliderInput({
       const v = liveValue(text, liveOpts(latest.current));
       if (v === null) return; // incomplete or out of range: wait for blur
       setError(null);
+      markUrlEditedRef.current();
       if (!Object.is(v, latest.current.value)) startTransition(() => onChangeRef.current(v));
     }, LIVE_APPLY_MS);
   };
@@ -567,6 +576,7 @@ function SliderInput({
   );
 
   const sendFromRange = (real: number) => {
+    markUrlEditedRef.current();
     lastRangeReal.current = real;
     if (Object.is(real, latest.current.value) && sentRef.current === null) return; // nothing to change
     sentRef.current = real;
