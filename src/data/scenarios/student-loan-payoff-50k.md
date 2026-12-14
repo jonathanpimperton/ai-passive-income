@@ -17,9 +17,9 @@ datePublished: "2026-03-04"
 dateModified: "2026-12-14"
 ---
 
-## Interest adds {{ loanPayoff(50000, 5.5, 600).interest / 50000 * 100 | pct }} to the balance
+## What these figures assume
 
-**Paying $600 a month on $50,000 of student loans at 5.5% interest takes {{ loanPayoff(50000, 5.5, 600).months | int }} payments and costs {{ loanPayoff(50000, 5.5, 600).totalPaid | usd }} in total.** At 5.5%, student loan interest is much more manageable than credit card debt; the challenge is the large balance and the long timeline.
+**The figures assume a fixed 5.5% rate on $50,000 and the same $600 payment every month, with no deferment or forbearance.** At 5.5%, student loan interest is much more manageable than credit card debt; the challenge is the large balance and the long timeline.
 
 ## Standard repayment comparison
 

@@ -377,7 +377,7 @@ export function buildSearchIndex(input: SearchIndexInput): SearchEntry[] {
 
   const pages: SearchEntry[] = [
     { t: 'All tools and calculators', u: '/tools/', k: 'page', s: tags('all tools calculators list browse directory') },
-    { t: 'Scenarios: worked answers', u: '/scenarios/', k: 'page', s: tags('scenario scenarios instant answer worked example') },
+    { t: 'Scenarios: worked examples', u: '/scenarios/', k: 'page', s: tags('scenario scenarios instant answer worked example') },
     { t: 'Comparisons', u: '/comparisons/', k: 'page', s: tags('comparison comparisons vs versus compare') },
     { t: 'About CalcRun', u: '/about/', k: 'page', s: tags('about who') },
     { t: 'Who builds CalcRun', u: '/author/', k: 'page', s: tags('author accountant who builds about') },
@@ -563,10 +563,12 @@ export function searchIndex(index: PreparedIndex, query: string, opts: SearchOpt
     if (!ok) continue;
     total += KIND_WEIGHT[p.entry.k];
     if (titleHits === concepts.length) total += 10;
-    // A curated alias that IS the whole query marks the page's canonical phrase. It beats a page
-    // that only has those words somewhere in its headline. Single-concept queries only (a longer
-    // query is a different question); a synonym of the query counts a little less than the literal.
-    if (concepts.length === 1) {
+    // A curated scenario alias that IS the whole query marks the page's canonical phrase. It beats a
+    // page that only has those words somewhere in its headline (number-led scenario titles). Scenarios
+    // only: TOOL_TAGS are recall aliases, not canonical phrases, and must not outrank the visitor's own
+    // region or the more specific calculator ("how much house", "savings", "jpg"). Single-concept
+    // queries only (a longer query is a different question); a synonym counts a little less than the literal.
+    if (concepts.length === 1 && p.entry.k === 'scenario') {
       for (let ai = 0; ai < concepts[0].length; ai++) {
         if (p.aliasPhrases.has(concepts[0][ai])) {
           total += ai === 0 ? ALIAS_EXACT_BONUS : ALIAS_EXACT_BONUS * 0.8;

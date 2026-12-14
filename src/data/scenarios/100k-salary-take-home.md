@@ -15,7 +15,7 @@ datePublished: "2026-03-02"
 dateModified: "2026-12-14"
 ---
 
-## Which $100,000 answer this is
+## What the California figure includes
 
 **As a single filer in the 2026 tax year, the figure above is after federal income tax, Social Security and Medicare, California income tax and California State Disability Insurance (SDI).**
 

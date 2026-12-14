@@ -267,8 +267,8 @@ if (hasSources) tabs.push({ id: 'sources', label: 'Sources' });
       </div>
     </div>
 
-    {/* Affiliate disclosure — only on pages with a paid (tracked) affiliate link */}
-    {affiliateContext && hasPaidLink && (
+    {/* Affiliate disclosure — exactly when the page has a paid (tracked) affiliate link, whichever block carries it */}
+    {hasPaidLink && (
       <div data-embed-hide>
         <AffiliateDisclosure toolSlug={slug} />
       </div>

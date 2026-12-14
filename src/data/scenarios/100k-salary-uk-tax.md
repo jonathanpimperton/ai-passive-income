@@ -16,7 +16,7 @@ dateModified: "2026-12-14"
 
 ## Where the {{ 100000 - ukTakeHome(100000) | gbp }} goes
 
-**On exactly £100,000, HMRC takes {{ ukIncomeTax(100000) | gbp }} in income tax and {{ ukNi(100000) | gbp }} in National Insurance, {{ taxYear('uk') }}.** Your effective tax rate is {{ ukPay(100000).taxRate | pct1 }}. This is also the £100,000 row of the [UK take-home pay table](/scenarios/uk-take-home-pay/#100k). It is the last salary before the Personal Allowance starts to shrink — earn even £1 more and the maths change.
+**On exactly £100,000, HMRC takes {{ ukIncomeTax(100000) | gbp }} in income tax and {{ ukNi(100000) | gbp }} in National Insurance, {{ taxYear('uk') }}.** Your effective tax rate is {{ ukPay(100000).taxRate | pct1 }}. The £100,000 row of the [UK take-home pay table](/scenarios/uk-take-home-pay/#100k) has the same figures. It is the last salary before the Personal Allowance starts to shrink — earn even £1 more and the maths change.
 
 ## Deduction breakdown at £100,000
 

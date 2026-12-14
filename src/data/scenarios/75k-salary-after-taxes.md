@@ -15,7 +15,7 @@ datePublished: "2026-03-02"
 dateModified: "2026-12-14"
 ---
 
-## What the figure includes
+## What the New York figure includes
 
 **As a single filer in the 2026 tax year, the figure above is for New York State (outside New York City), after federal income tax, Social Security and Medicare, and New York State income tax.** Live in the five boroughs and the New York City resident tax takes a further {{ max(max(max((1813 + 0.03876 * ((75000 - 8000) - 50000)), (858 + 0.03819 * ((75000 - 8000) - 25000))), (369 + 0.03762 * ((75000 - 8000) - 12000))), (0.03078 * (75000 - 8000))) | usd }}, which brings take-home to {{ (usTakeHome(75000, year=2026) - max(max(max(max((4191 + 0.059 * ((75000 - 8000) - 80650)), (586 + 0.054 * ((75000 - 8000) - 13900))), (473 + 0.0515 * ((75000 - 8000) - 11700))), (332 + 0.044 * ((75000 - 8000) - 8500))), (0.039 * (75000 - 8000))) - max(max(max((1813 + 0.03876 * ((75000 - 8000) - 50000)), (858 + 0.03819 * ((75000 - 8000) - 25000))), (369 + 0.03762 * ((75000 - 8000) - 12000))), (0.03078 * (75000 - 8000)))) | usd }} a year, or {{ (usTakeHome(75000, year=2026) - max(max(max(max((4191 + 0.059 * ((75000 - 8000) - 80650)), (586 + 0.054 * ((75000 - 8000) - 13900))), (473 + 0.0515 * ((75000 - 8000) - 11700))), (332 + 0.044 * ((75000 - 8000) - 8500))), (0.039 * (75000 - 8000))) - max(max(max((1813 + 0.03876 * ((75000 - 8000) - 50000)), (858 + 0.03819 * ((75000 - 8000) - 25000))), (369 + 0.03762 * ((75000 - 8000) - 12000))), (0.03078 * (75000 - 8000)))) / 12 | usd }} a month.
 

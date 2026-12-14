@@ -56,6 +56,8 @@ const CARD_INPUTS: Record<string, string[]> = {
   'plan-5-student-loans-explained': ['40,000'],
   'save-10k-emergency-in-1-year': ['500'],
   'save-for-house-deposit': ['5,000'],
+  // The sentence "investing $1,781 a month ... you accumulate $1,500,000" is false without its premise.
+  'retire-at-50-fire': ['1,781'],
 };
 
 const files = readdirSync(DIR).filter((f) => f.endsWith('.md')).sort();

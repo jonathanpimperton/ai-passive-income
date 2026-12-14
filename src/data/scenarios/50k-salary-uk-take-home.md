@@ -18,7 +18,7 @@ dateModified: "2026-12-14"
 
 ## Where the {{ 50000 - ukTakeHome(50000) | gbp }} goes
 
-**On a £50,000 salary with the standard 1257L tax code, HMRC takes {{ ukIncomeTax(50000) | gbp }} in income tax and {{ ukNi(50000) | gbp }} in National Insurance ({{ taxYear('uk') }}), and you keep {{ ukPay(50000).weekly | gbp }} a week.** Your effective tax rate is {{ ukPay(50000).taxRate | pct(2) }}. This is the same figure as the £50,000 row of the [UK take-home pay table](/scenarios/uk-take-home-pay/#50k), which lists every salary from £20,000 to £150,000 on the same basis.
+**On a £50,000 salary with the standard 1257L tax code, HMRC takes {{ ukIncomeTax(50000) | gbp }} in income tax and {{ ukNi(50000) | gbp }} in National Insurance ({{ taxYear('uk') }}), and you keep {{ ukPay(50000).weekly | gbp }} a week.** Your effective tax rate is {{ ukPay(50000).taxRate | pct(2) }}. The £50,000 row of the [UK take-home pay table](/scenarios/uk-take-home-pay/#50k) has the same figures, and the table lists every salary from £20,000 to £150,000 on the same basis.
 
 ## How the deductions break down
 

@@ -17,9 +17,9 @@ datePublished: "2026-03-04"
 dateModified: "2026-12-14"
 ---
 
-## Interest adds {{ cardPayoff(50000, 22, 1200).interest / 50000 * 100 | pct }} to the balance
+## What these figures assume
 
-**Paying $1,200 per month on $50,000 of credit card debt at 22% APR takes approximately {{ cardPayoff(50000, 22, 1200).months | int }} payments to eliminate.** You will pay {{ cardPayoff(50000, 22, 1200).totalPaid | usd }} in total to clear the $50,000.
+**The figures assume a fixed 22% APR on $50,000, no new charges and the same $1,200 payment every month.** Change the payment and the timeline moves a long way, as the table of payment amounts below shows.
 
 ## Why high-APR debt is so expensive
 

@@ -19,7 +19,7 @@ datePublished: "2026-03-04"
 dateModified: "2026-12-14"
 ---
 
-## Monthly ends at {{ compoundFV(100000, 0, 5, 10, compounding=monthly) | usd }}, daily at {{ compoundFV(100000, 0, 5, 10, compounding=daily) | usd }}
+## Monthly versus daily, on $100,000 at 5%
 
 **Compounding $100,000 at 5% daily instead of monthly for 10 years adds just {{ (compoundFV(100000, 0, 5, 10, compounding=daily) - compoundFV(100000, 0, 5, 10, compounding=monthly)) / compoundFV(100000, 0, 5, 10, compounding=monthly) * 100 | pct(2) }} to the final balance.** For most people, compounding frequency is one of the least important factors in investment returns.
 

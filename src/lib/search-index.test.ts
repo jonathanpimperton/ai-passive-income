@@ -275,6 +275,41 @@ describe('pay rise queries (W3-SEARCH)', () => {
     expect(urls('pay rise take home', 'UK')).toContain(UK_RISE);
   });
 
+  // Review of W3-SEARCH: the first version gave EVERY curated alias (TOOL_TAGS too) the whole-query bonus, which
+  // re-ordered unrelated queries. The bonus is for scenario aliases only; these queries must keep their old leaders.
+  it('tool aliases get no whole-query bonus: unrelated queries keep their leaders', () => {
+    const MORT_AFFORD = '/tools/debt-and-loans/mortgage-affordability/';
+    for (const q of ['how much house', 'house']) {
+      expect(urls(q, 'US')[0], `US "${q}"`).toBe(MORT_AFFORD);
+      expect(urls(q)[0], `no region "${q}"`).toBe(MORT_AFFORD);
+    }
+    for (const q of ['savings', 'saving']) {
+      for (const region of ['UK', 'US', undefined]) {
+        expect(urls(q, region)[0], `"${q}" ${region}`).toBe('/tools/saving-and-growth/savings-goal/');
+      }
+    }
+    for (const region of ['UK', 'US', undefined]) {
+      expect(urls('jpg', region)[0], `jpg ${region}`).toBe('/tools/file-tools/image-compressor/');
+    }
+  });
+
+  it('take home pay: own calculator first, then own take-home table, before the other region calculator', () => {
+    const UK_CALC = '/tools/income-and-planning/salary-uk/';
+    const US_CALC = '/tools/income-and-planning/salary-us/';
+    const UK_TABLE = '/scenarios/uk-take-home-pay/';
+    const US_TABLE = '/scenarios/us-take-home-pay/';
+    for (const q of ['take home pay', 'take home', 'paycheck']) {
+      const uk = urls(q, 'UK');
+      expect(uk[0], `UK "${q}"`).toBe(UK_CALC);
+      expect(uk.indexOf(UK_TABLE), `UK "${q}" table above salary-us`).toBeGreaterThan(-1);
+      expect(uk.indexOf(UK_TABLE)).toBeLessThan(uk.indexOf(US_CALC));
+      const us = urls(q, 'US');
+      expect(us[0], `US "${q}"`).toBe(US_CALC);
+      expect(us.indexOf(US_TABLE), `US "${q}" table above salary-uk`).toBeGreaterThan(-1);
+      expect(us.indexOf(US_TABLE)).toBeLessThan(us.indexOf(UK_CALC));
+    }
+  });
+
   it('the result is labelled "Worked example" in both label tables (no new badge variant)', () => {
     expect(resultLabel({ k: 'scenario', u: UK_RISE })).toBe('Worked example');
     const searchUi = readFileSync(join(ROOT, 'src', 'components', 'ui', 'SiteSearch.astro'), 'utf8');
