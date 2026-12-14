@@ -116,7 +116,7 @@ describe.skipIf(!built)('built pages: affiliate notice (W3-AFF-NOTICE)', () => {
     const cards = html.indexOf('class="affiliate-box');
     expect(related).toBeGreaterThan(-1);
     expect(cards).toBeGreaterThan(related);
-    expect(html.split('>Related calculators<').length - 1).toBe(1);
+    expect((html.match(/>Related (calculators|tools)</g) ?? []).length).toBe(1);
     // and both come after the calculator island, before the How-it-works tabs
     expect(related).toBeGreaterThan(html.indexOf('data-calc-section'));
     expect(cards).toBeLessThan(html.indexOf('id="tool-tabs-container"'));
