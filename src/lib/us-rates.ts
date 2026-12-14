@@ -40,9 +40,11 @@
  *           "$40,400" for 2026, and for each year from 2027 to 2029 "101 percent of the dollar
  *           amount in effect ... for taxable years beginning in the preceding calendar year"
  *           (no rounding rule in the text), so 2027 = 40,400 x 1.01 = $40,804; $10,000 again
- *           from 2030. Statute text read at https://www.law.cornell.edu/uscode/text/26/164
- *           (accessed 2026-12-14). The income-based phase-down (30% of MAGI above $505,000 in
- *           2026) is not modelled.
+ *           from 2030. Paragraph (b)(7)(B), the phase-down: the cap is reduced by 30% of MAGI
+ *           over a threshold ($500,000 for 2025, $505,000 for 2026, then 101% of the prior
+ *           year's; never below $10,000). Statute text read at
+ *           https://www.law.cornell.edu/uscode/text/26/164 (accessed 2026-12-14). The calculators
+ *           use the cap only; the phase-down is stated as not modelled.
  * [OBBBA]   26 U.S.C. 225 (qualified overtime, https://www.law.cornell.edu/uscode/text/26/225)
  *           and 151(d)(5)(C) (senior deduction, https://www.law.cornell.edu/uscode/text/26/151);
  *           Schedule 1-A (Form 1040) 2025, https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf;
@@ -120,6 +122,8 @@ export interface UsYearRates {
   additionalStandardDeduction65: { married: number; unmarried: number };
   /** Cap on the state and local tax (SALT) itemised deduction, 26 U.S.C. 164(b)(7) [SALT] */
   saltCap: number;
+  /** MAGI above which the SALT cap is reduced by 30% of the excess (floor $10,000), 164(b)(7)(B) [SALT] */
+  saltPhaseDownStart: number;
   socialSecurity: { rate: number; wageCap: number };
   medicare: { rate: number; additionalRate: number; additionalThreshold: Record<FilingStatus, number> };
   capitalGains: UsCapitalGains;
@@ -188,6 +192,8 @@ export const US_RATES_BY_YEAR: Record<UsTaxYear, UsYearRates> = {
     additionalStandardDeduction65: { married: 1_650, unmarried: 2_050 },
     // [SALT] 164(b)(7)(A)(ii): $40,400 for taxable years beginning in 2026
     saltCap: 40_400,
+    // [SALT] 164(b)(7)(B): the phase-down threshold is $505,000 for taxable years beginning in 2026
+    saltPhaseDownStart: 505_000,
     // Wage base $184,500 [TC751; SSA27 sources quote it as the 2026 figure]
     socialSecurity: { rate: 0.062, wageCap: 184_500 },
     medicare: { rate: 0.0145, additionalRate: 0.009, additionalThreshold: ADDITIONAL_MEDICARE_THRESHOLD },
@@ -233,6 +239,8 @@ export const US_RATES_BY_YEAR: Record<UsTaxYear, UsYearRates> = {
     additionalStandardDeduction65: { married: 1_700, unmarried: 2_100 },
     // [SALT] 164(b)(7)(A)(iii): 101% of the 2026 amount = $40,804
     saltCap: 40_804,
+    // [SALT] 164(b)(7)(B): after 2026 the threshold is 101% of the prior year's: 505,000 x 1.01 = $510,050
+    saltPhaseDownStart: 510_050,
     // [SSA27]: 2027 wage base $192,300; OASDI rate 6.2% unchanged
     socialSecurity: { rate: 0.062, wageCap: 192_300 },
     medicare: { rate: 0.0145, additionalRate: 0.009, additionalThreshold: ADDITIONAL_MEDICARE_THRESHOLD },

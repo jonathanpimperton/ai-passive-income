@@ -811,6 +811,8 @@ const US_FACTS: Record<string, [(r: UsYearRates, s: FilingStatus) => number, str
   niitThreshold: [(r, s) => r.capitalGains.niit.threshold[s], 'NIIT threshold ($, by status)'],
   ltcgZeroTop: [(r, s) => r.capitalGains.longTerm[s][1].from, 'taxable income where the 0% long-term gains band ends ($, by status)'],
   ltcg15Top: [(r, s) => r.capitalGains.longTerm[s][2].from, 'taxable income where the 15% band ends ($, by status)'],
+  saltCap: [(r) => r.saltCap, 'state and local tax (SALT) deduction cap ($)'],
+  saltPhaseDownStart: [(r) => r.saltPhaseDownStart, 'MAGI where the SALT cap starts to phase down ($)'],
 };
 
 /** The OBBBA deductions of a year, or a build failure when none are in force. */

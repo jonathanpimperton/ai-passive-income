@@ -296,6 +296,7 @@ back as percentages.
 | `ssWageBase`, `ssRate`, `medicareRate`, `additionalMedicareRate`, `niitRate` | FICA and NIIT |
 | `k401Limit`, `k401CatchUp`, `k401CatchUp60to63` | 401(k) limits ($). Fails for a year the IRS has not published yet |
 | `iraLimit`, `iraCatchUp` | IRA contribution limit and the age-50 catch-up ($). Fails for a year the IRS has not published yet, like the 401(k) limits |
+| `saltCap`, `saltPhaseDownStart` | The state and local tax (SALT) deduction cap, and the MAGI above which it is reduced by 30% of the excess ($; 26 U.S.C. 164(b)(7): $40,400 for 2026, 101% of the prior year from 2027) |
 | `overtimeCap`, `overtimePhaseOutStart` | Qualified overtime deduction cap and the MAGI where it starts to phase out ($, by filing status). One Big Beautiful Bill Act, tax years 2025 to 2028; fails outside them |
 | `overtimeReductionPer1000` | Overtime deduction lost for each full $1,000 of MAGI above the start ($) |
 | `seniorDeduction`, `seniorPhaseOutStart`, `seniorPhaseOutRate` | Senior deduction per person aged 65+ ($), the MAGI where it starts to phase out ($, by filing status) and the share of MAGI above that which reduces it (%). Same years as the overtime deduction |
