@@ -672,21 +672,88 @@ function readRenderedUsYear(): UsTaxYear | null {
 
 /** Height of the sticky site header the opened question must clear. */
 const STICKY_HEADER_CLEARANCE = 72;
-/** A little longer than the panels' 300 ms collapse transition. */
+/** Check this long after opening when nothing is collapsing, or when reduced motion makes the collapse instant. */
 const COLLAPSE_SETTLE_MS = 360;
+/** Last resort when a collapse animates but its transitionend never arrives. */
+const COLLAPSE_FALLBACK_MS = 1500;
+/**
+ * A smooth scroll takes a few hundred ms and can be cut short: the homepage re-measures its
+ * scroll triggers about 120 ms after the page height stops changing (index.astro), which is
+ * mid-scroll here. Look again this long after starting it.
+ */
+const SCROLL_VERIFY_MS = 650;
 
 /**
  * Opening a question collapses the one above it, which pulls the new panel up
- * (sometimes above the top of the screen). Once the collapse has settled, bring
- * the opened question's header back to the top if it ended up under the site
- * header. Smooth unless the visitor prefers reduced motion; a visitor's own
- * scroll is never overridden when the header is already in view.
+ * (sometimes above the top of the screen). Once that collapse has finished,
+ * bring the opened question's header back to the top if it ended up under the
+ * site header. Smooth unless the visitor prefers reduced motion; a visitor's
+ * own scroll is never overridden when the header is already in view.
+ *
+ * "Finished" is the collapsing panel's own max-height transitionend, not a
+ * fixed delay: on a slow or busy device the 300 ms collapse can run late, and a
+ * single check at 360 ms then saw the header still low, did nothing, and left
+ * the figure above the top of the screen once the collapse ended (observed at
+ * y = -7 and -56 px). The timers are fallbacks only. A smooth scroll that was cut
+ * short is finished by a second, instant one (never when the visitor has started
+ * scrolling themselves). Returns a cancel function (a newer toggle, or unmount,
+ * calls it).
  */
-function keepOpenedQuestionInView(id: PromptId) {
-  const header = document.getElementById(`engine-mobile-tab-${id}`);
-  if (!header || header.getBoundingClientRect().top >= STICKY_HEADER_CLEARANCE) return;
+function keepOpenedQuestionInView(id: PromptId, collapsingId: PromptId | null): () => void {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  header.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  const collapsing = collapsingId === null ? null : document.getElementById(`engine-mobile-panel-${collapsingId}`);
+  let done = false;
+  let timer: number | undefined;
+  let verifyTimer: number | undefined;
+  const visitorScroll = ['wheel', 'touchmove', 'keydown'] as const;
+
+  const header = () => document.getElementById(`engine-mobile-tab-${id}`);
+  const underStickyHeader = (el: HTMLElement) => el.getBoundingClientRect().top < STICKY_HEADER_CLEARANCE;
+
+  const cleanup = () => {
+    window.clearTimeout(timer);
+    window.clearTimeout(verifyTimer);
+    collapsing?.removeEventListener('transitionend', onEnd);
+    collapsing?.removeEventListener('transitioncancel', onEnd);
+    visitorScroll.forEach((type) => window.removeEventListener(type, stopVerify));
+  };
+  // The visitor took over the scroll: do not touch it again
+  function stopVerify() {
+    window.clearTimeout(verifyTimer);
+    visitorScroll.forEach((type) => window.removeEventListener(type, stopVerify));
+  }
+  const verify = () => {
+    stopVerify();
+    const el = header();
+    if (el && underStickyHeader(el)) el.scrollIntoView({ block: 'start', behavior: 'auto' });
+  };
+  const check = () => {
+    if (done) return;
+    done = true;
+    window.clearTimeout(timer);
+    collapsing?.removeEventListener('transitionend', onEnd);
+    collapsing?.removeEventListener('transitioncancel', onEnd);
+    const el = header();
+    if (!el || !underStickyHeader(el)) return;
+    el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    if (reduce) return;
+    visitorScroll.forEach((type) => window.addEventListener(type, stopVerify, { passive: true, once: true }));
+    verifyTimer = window.setTimeout(verify, SCROLL_VERIFY_MS);
+  };
+  function onEnd(e: Event) {
+    if (e.target === collapsing && (e as TransitionEvent).propertyName === 'max-height') check();
+  }
+
+  if (collapsing) {
+    collapsing.addEventListener('transitionend', onEnd);
+    collapsing.addEventListener('transitioncancel', onEnd);
+  }
+  // Nothing animating (no panel was open, or reduced motion): a short wait is enough.
+  timer = window.setTimeout(check, collapsing && !reduce ? COLLAPSE_FALLBACK_MS : COLLAPSE_SETTLE_MS);
+  return () => {
+    done = true;
+    cleanup();
+  };
 }
 
 /* ── Main DecisionEngine Component ───────────────────────── */
@@ -768,17 +835,17 @@ export default function DecisionEngine({ retireDefault }: DecisionEngineProps) {
 
   // Mobile accordion state — null means all collapsed
   const [mobileExpanded, setMobileExpanded] = useState<PromptId | null>(0);
-  const scrollTimer = useRef<number | undefined>(undefined);
+  const cancelKeepInView = useRef<(() => void) | null>(null);
 
   const toggleMobileAccordion = useCallback((id: PromptId) => {
     const opening = mobileExpanded !== id;
     setMobileExpanded(opening ? id : null);
-    window.clearTimeout(scrollTimer.current);
-    if (opening) {
-      scrollTimer.current = window.setTimeout(() => keepOpenedQuestionInView(id), COLLAPSE_SETTLE_MS);
-    }
+    cancelKeepInView.current?.();
+    cancelKeepInView.current = null;
+    // The question being replaced is the one that collapses and moves the new header
+    if (opening) cancelKeepInView.current = keepOpenedQuestionInView(id, mobileExpanded);
   }, [mobileExpanded]);
-  useEffect(() => () => window.clearTimeout(scrollTimer.current), []);
+  useEffect(() => () => cancelKeepInView.current?.(), []);
 
   // Retirement solver: loaded when the Retire question is open (or an input
   // already differs from the default), never on first paint. The default
