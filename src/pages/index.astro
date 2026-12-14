@@ -1245,9 +1245,15 @@ const RECENT_TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name.rep
     }
 
     /* Phones: 16px text and a 44px touch target. The negative block margin keeps the layout
-       footprint at about 28px (the extra target height overlaps plain text above and below). */
+       footprint at about 33px (the extra target height overlaps plain text above and below), and
+       that footprint is taken back from the hero's top padding and the engine's top padding, so
+       everything from "Run your numbers" down sits exactly where it did before the control (the
+       engine's tap-to-open scrolling is position-sensitive: engine.spec 360px failed about 1 run
+       in 5 when the page below the hero moved by these 33px). */
     @media (max-width: 640px) {
       .hero-story-btn { min-height: 44px; padding: 10px 14px; font-size: 16px; margin-block: -8px; }
+      html.js:not(.intro-play):not(.intro-embed) .act-0 { padding-top: calc(clamp(40px, 7vh, 72px) - 18px); }
+      html.js:not(.intro-play):not(.intro-embed) .d-engine { padding-top: calc(clamp(28px, 5vh, 56px) - 15px); }
     }
 
     /* ════ Reduced motion ════ */
