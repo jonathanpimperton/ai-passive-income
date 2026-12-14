@@ -12,6 +12,8 @@ import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 import { formatCurrency, formatNumber } from '../../lib/calculator-utils';
 import { defaultMortgageRate, defaultMortgageRateInfo, rateAttribution, regionForCurrency } from '../../lib/market-rates';
 import { excludedCostsNote, laterBreakEvenYear, simulateRentVsBuy, LONG_STAY_YEARS, TRANSACTION_COST_DEFAULTS, type FilingStatus, type RentVsBuyInputs } from '../../lib/rent-vs-buy';
+import { getUsRates } from '../../lib/us-rates';
+import { useUsTaxYear } from '../../hooks/useUsTaxYear';
 import ResultAffiliate from '../ui/ResultAffiliate';
 import { Collapse, DeferredChart, ResultAnnouncer } from './property-shared';
 
@@ -50,6 +52,10 @@ export default function RentVsBuyCalc() {
   const currencySymbol = getCurrencyConfig(currency).symbol;
   const fmt = (v: number) => formatCurrency(v, currency);
   const region = regionForCurrency(currency);
+  // US standard deduction and SALT cap follow the tax year in force on the visitor's date: the
+  // server's year for hydration, then today's (useUsTaxYear), so 1 January needs no redeploy.
+  const taxYear = useUsTaxYear();
+  const saltCap = getUsRates(taxYear).saltCap;
   const currencyWord = currency === 'GBP' ? 'pounds' : currency === 'EUR' ? 'euros' : 'dollars';
   const propertyChargesLabel = region === 'us' ? 'Property Tax Rate' : 'Annual property charges (% of home value)';
   const propertyChargesHint = region === 'us'
@@ -166,9 +172,10 @@ export default function RentVsBuyCalc() {
     region,
     marginalTaxRate,
     filingStatus,
+    taxYear,
     otherItemizedDeductions: otherItemized,
     stateLocalIncomeTax: stateIncomeTax,
-  }), [homePrice, downPaymentPct, mortgageRate, loanTermYears, closingCostPct, sellingCostPct, propertyTaxRate, homeInsurance, hoaMonthly, maintenanceRate, homeAppreciation, monthlyRent, rentIncrease, rentersInsurance, investmentReturn, timeHorizon, region, marginalTaxRate, filingStatus, otherItemized, stateIncomeTax]);
+  }), [homePrice, downPaymentPct, mortgageRate, loanTermYears, closingCostPct, sellingCostPct, propertyTaxRate, homeInsurance, hoaMonthly, maintenanceRate, homeAppreciation, monthlyRent, rentIncrease, rentersInsurance, investmentReturn, timeHorizon, region, marginalTaxRate, filingStatus, taxYear, otherItemized, stateIncomeTax]);
   const analysis = useMemo(() => simulateRentVsBuy(inputs), [inputs]);
   // Renting ahead now is only half the story: would buying catch up if you stayed?
   const laterYear = useMemo(() => (analysis.verdict === 'rent' ? laterBreakEvenYear(inputs) : null), [analysis, inputs]);
@@ -247,7 +254,7 @@ export default function RentVsBuyCalc() {
   ], [timeHorizon, analysis, verdictLabel, laterYear, costsNote, currency]);
 
   return (
-    <div className="bg-white border border-neutral-200/80 rounded-lg shadow-card overflow-hidden">
+    <div className="bg-white border border-neutral-200/80 rounded-lg shadow-card overflow-hidden" data-us-tax-year={taxYear}>
       <div className="grid grid-cols-1 lg:grid-cols-[2fr_3fr]">
         {/* Inputs */}
         <div className="p-6 lg:p-8 lg:border-r border-neutral-100">
@@ -331,7 +338,7 @@ export default function RentVsBuyCalc() {
                       </div>
                     </div>
                     <SliderInput label="Marginal Tax Rate" id="rvb-tax" value={marginalTaxRate} min={0} max={55} step={1} onChange={setMarginalTaxRate} suffix="%" formatDisplay={(v) => v.toFixed(0)} hint="Your top combined federal + state rate — 22% is common for middle incomes" />
-                    <SliderInput label="State & Local Income Tax (Annual)" id="rvb-state-tax" value={stateIncomeTax} min={0} max={50000} step={500} minLabel={`${currencySymbol}0`} maxLabel={`${currencySymbol}50K`} onChange={setStateIncomeTax} prefix={currencySymbol} formatDisplay={formatNumber} hint="Shares the $40,400 SALT cap with property tax; a high-tax household may itemize even without a mortgage" />
+                    <SliderInput label="State & Local Income Tax (Annual)" id="rvb-state-tax" value={stateIncomeTax} min={0} max={50000} step={500} minLabel={`${currencySymbol}0`} maxLabel={`${currencySymbol}50K`} onChange={setStateIncomeTax} prefix={currencySymbol} formatDisplay={formatNumber} hint={`Shares the ${taxYear} SALT cap (${formatCurrency(saltCap, 'USD')}) with property tax; a high-tax household may itemize even without a mortgage`} />
                     <SliderInput label="Other Itemized Deductions (Annual)" id="rvb-other-ded" value={otherItemized} min={0} max={50000} step={500} minLabel={`${currencySymbol}0`} maxLabel={`${currencySymbol}50K`} onChange={setOtherItemized} prefix={currencySymbol} formatDisplay={formatNumber} hint="Charity and other deductions you'd itemize anyway (not state or property tax)" />
                   </>
                 )}
