@@ -20,13 +20,18 @@
  * the exported `remarkFiguresPlugin` entry (plugin + options) in
  * astro.config.mjs: its `cacheKey` option is a hash of the engine sources in
  * src/lib, and plugin options are part of the config digest, so changing any
- * engine clears the content cache and every page is re-rendered.
+ * engine clears the content cache and every page is re-rendered. The key also
+ * carries the default US and UK tax years (`taxClockKey`): the figures read them
+ * when a token has no `year=`, so a build made on another side of 1 January
+ * (a CALCRUN_TODAY rehearsal, or a local checkout kept across the rollover) must
+ * not reuse text rendered for the other year.
  */
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveFiguresDetailed } from './figures';
+import { taxClockNow, defaultUsTaxYear, defaultUkTaxYear, usDatasetYears, ukDatasetYears } from './tax-years.mjs';
 
 const ERRORS_KEY = '__calcrunFigureErrors';
 
@@ -132,5 +137,19 @@ export default function remarkFigures() {
   };
 }
 
+/**
+ * The date-dependent inputs of every figure: the default US and UK tax years on
+ * the tax clock (CALCRUN_TODAY when pinned locally, else today). Same value for
+ * every build within one pair of tax years, so the cache is not cleared daily.
+ */
+export function taxClockKey(now = taxClockNow()) {
+  return `us${defaultUsTaxYear(now, usDatasetYears())}-uk${defaultUkTaxYear(now, ukDatasetYears())}`;
+}
+
+/** The engine-source hash combined with the tax-clock key, as 16 hex characters. */
+export function contentCacheKey(dir = libDir(), now = taxClockNow()) {
+  return createHash('sha256').update(`${figuresCacheKey(dir)}|${taxClockKey(now)}`).digest('hex').slice(0, 16);
+}
+
 /** Ready-made `markdown.remarkPlugins` entry for astro.config.mjs. */
-export const remarkFiguresPlugin = [remarkFigures, { cacheKey: figuresCacheKey() }];
+export const remarkFiguresPlugin = [remarkFigures, { cacheKey: contentCacheKey() }];
