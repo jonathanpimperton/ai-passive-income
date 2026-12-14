@@ -1,6 +1,11 @@
 name = "calcrun"
 compatibility_date = "2025-01-01"
 main = "worker.ts"
+# Decision G (plan-2026-11): serve only through the custom domain. Nothing uses the
+# *.workers.dev URL or per-version preview URLs, and a dashboard toggle alone is switched back
+# on by the next deploy, because both default to true here.
+workers_dev = false
+preview_urls = false
 
 [assets]
 directory = "dist"
