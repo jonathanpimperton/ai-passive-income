@@ -11,12 +11,12 @@ inputs:
   Tax Year: "{{ taxYear('uk') }}"
 resultSummary: "{{ ukTakeHome(100000) | gbp }} a year, {{ ukTakeHome(100000) / 12 | gbp }} a month"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## You take home {{ ukTakeHome(100000) | gbp }} a year — {{ ukTakeHome(100000) / 12 | gbp }} a month
+## Where the {{ 100000 - ukTakeHome(100000) | gbp }} goes
 
-**On exactly £100,000, you keep {{ ukTakeHome(100000) | gbp }} a year ({{ ukTakeHome(100000) / 12 | gbp }} a month) after income tax and National Insurance, {{ taxYear('uk') }}.** Your effective tax rate is {{ ukPay(100000).taxRate | pct1 }}. This is also the £100,000 row of the [UK take-home pay table](/scenarios/uk-take-home-pay/#100k). It is the last salary before the Personal Allowance starts to shrink — earn even £1 more and the maths change.
+**On exactly £100,000, HMRC takes {{ ukIncomeTax(100000) | gbp }} in income tax and {{ ukNi(100000) | gbp }} in National Insurance, {{ taxYear('uk') }}.** Your effective tax rate is {{ ukPay(100000).taxRate | pct1 }}. The £100,000 row of the [UK take-home pay table](/scenarios/uk-take-home-pay/#100k) has the same figures. It is the last salary before the Personal Allowance starts to shrink — earn even £1 more and the maths change.
 
 ## Deduction breakdown at £100,000
 
@@ -34,7 +34,7 @@ dateModified: "2026-11-15"
 
 ## Where the trap starts
 
-Once your adjusted net income exceeds £100,000, your personal allowance is reduced by £1 for every £2 above the threshold. By {{ ukFact('additionalRateThreshold') | gbp }} it is completely gone. Between £100,000 and {{ ukFact('additionalRateThreshold') | gbp }} you lose {{ ukMarginalRate(110000) | pct }} of each extra pound to tax and NI, so £1,000 of extra pay adds {{ 1000 * (100 - ukMarginalRate(110000)) / 100 | gbp }} to your take-home. [The 60% tax trap](/scenarios/60-percent-tax-trap-uk/) takes that band step by step, and [the £100K childcare cliff](/scenarios/100k-childcare-cliff-uk/) covers the extra loss for parents using Tax-Free Childcare or the 30 funded hours.
+Once your adjusted net income exceeds £100,000, your personal allowance is reduced by £1 for every £2 above the threshold. Adjusted net income counts savings interest and dividends as well as pay, so they can take a salary just under £100,000 over the line ([GOV.UK](https://www.gov.uk/guidance/adjusted-net-income)). By {{ ukFact('additionalRateThreshold') | gbp }} it is completely gone. Between £100,000 and {{ ukFact('additionalRateThreshold') | gbp }} you lose {{ ukMarginalRate(110000) | pct }} of each extra pound to tax and NI, so £1,000 of extra pay adds {{ 1000 * (100 - ukMarginalRate(110000)) / 100 | gbp }} to your take-home. [The 60% tax trap](/scenarios/60-percent-tax-trap-uk/) takes that band step by step, and [the £100K childcare cliff](/scenarios/100k-childcare-cliff-uk/) covers the extra loss for parents using Tax-Free Childcare or the 30 funded hours.
 
 ## Real-world example: £105,000 vs £100,000
 

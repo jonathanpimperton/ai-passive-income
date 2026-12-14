@@ -16,12 +16,12 @@ affiliateContext: "Compare mortgage rates from multiple lenders"
 affiliatePrograms:
   - "LendingTree"
 datePublished: "2026-03-02"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## {{ loanPayment(300000, 7, 30) | usd(2) }} a month at 7%
+## The loan costs {{ 300000 + loanTotalInterest(300000, 7, 30) | usd }} in total
 
-**On a $300,000 mortgage at 7% interest over 30 years, your monthly payment is {{ loanPayment(300000, 7, 30) | usd(2) }} for principal and interest alone.** Over the life of the loan you would pay {{ loanTotalInterest(300000, 7, 30) | usd }} in total interest, which is {{ loanTotalInterest(300000, 7, 30) / 300000 * 100 | pct }} of the amount you borrowed.
+**The monthly payment covers principal and interest alone. Over 30 years at 7%, a $300,000 mortgage costs {{ loanTotalInterest(300000, 7, 30) | usd }} in total interest, which is {{ loanTotalInterest(300000, 7, 30) / 300000 * 100 | pct }} of the amount you borrowed.**
 
 For comparison, Freddie Mac's weekly average for a 30-year fixed mortgage was {{ rate('us30') | pct(2) }} ({{ rateSource('us30') }}). At that rate the same $300,000 loan costs {{ loanPayment(300000, rate('us30'), 30) | usd(2) }} a month. A weekly average is a market snapshot, not a quote: your own rate depends on your credit, down payment and lender. The [mortgage payments table](/scenarios/mortgage-payments-by-amount/#300k) shows this loan at other rates.
 

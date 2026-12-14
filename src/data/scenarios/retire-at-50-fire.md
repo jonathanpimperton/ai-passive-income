@@ -16,10 +16,10 @@ affiliateContext: "Open a retirement account"
 affiliatePrograms:
   - "Betterment"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## You need roughly {{ savingsMonthly(1500000, 10000, 7, 300) | usd }} a month from age 25 to retire at 50
+## What $1.5 million supports at 50
 
 **Starting with $10,000 at age 25 and investing {{ savingsMonthly(1500000, 10000, 7, 300) | usd }} a month at a 7% average annual return (compounded monthly), you accumulate approximately {{ retirementFV(10000, 1781, 7, 25).nominal | roundTo(100000) | usd }} by age 50.** Using the 4% rule, that provides {{ 1500000 * 4 / 100 | usd }} a year in retirement income ({{ 1500000 * 4 / 100 / 12 | usd }} a month), before tax and before any Social Security. That is a moderate lifestyle without needing a paycheck, if your spending stays at or below that level.
 

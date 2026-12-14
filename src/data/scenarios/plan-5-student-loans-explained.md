@@ -11,7 +11,7 @@ inputs:
   Tax Year: "{{ taxYear('uk') }}"
 resultSummary: "{{ ukStudentLoan(40000, plan=plan5) / 12 | gbp(2) }} a month, {{ ukStudentLoan(40000, plan=plan5) | gbp }} a year, repaid on £40,000"
 datePublished: "2026-07-07"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 faq:
   - question: "What is the Plan 5 student loan threshold?"
     answer: "{{ ukFact('plan5Threshold') | gbp }} a year for {{ taxYear('uk') }}. You repay {{ ukFact('studentLoanRate') | pct }} of everything you earn above it, deducted automatically through PAYE. Below {{ ukFact('plan5Threshold') | gbp }}, you repay nothing. The Plan 5 threshold is £25,000 up to and including the 2026-27 financial year and then rises each year with RPI (DfE student loan forecasts for England, published 9 July 2026)."
@@ -29,7 +29,7 @@ faq:
 
 ## {{ ukFact('studentLoanRate') | pct }} of everything you earn over {{ ukFact('plan5Threshold') | gbp }}
 
-**Plan 5 — the loan for students in England who started courses from August 2023 — takes {{ ukFact('studentLoanRate') | pct }} of your income above {{ ukFact('plan5Threshold') | gbp }} a year.** On a £40,000 salary that is {{ ukStudentLoan(40000, plan=plan5) | gbp }} a year, or {{ ukStudentLoan(40000, plan=plan5) / 12 | gbp(2) }} a month, leaving take-home pay of {{ ukTakeHome(40000, plan=plan5) | gbp }} a year ({{ ukTakeHome(40000, plan=plan5) / 12 | gbp }} a month) after tax, National Insurance, and the loan.
+**Plan 5 — the loan for students in England who started courses from August 2023 — takes {{ ukFact('studentLoanRate') | pct }} of your income above {{ ukFact('plan5Threshold') | gbp }} a year.** On a £40,000 salary, that leaves take-home pay of {{ ukTakeHome(40000, plan=plan5) | gbp }} a year ({{ ukTakeHome(40000, plan=plan5) / 12 | gbp }} a month) after tax, National Insurance, and the loan.
 
 ## When will I start repaying?
 

@@ -14,12 +14,12 @@ affiliateContext: "Consolidate your debt at a lower rate"
 affiliatePrograms:
   - "SoFi"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## {{ cardPayoff(50000, 22, 1200).months | months }} at $1,200/month — and you pay {{ cardPayoff(50000, 22, 1200).interest | usd }} in interest
+## What these figures assume
 
-**Paying $1,200 per month on $50,000 of credit card debt at 22% APR takes approximately {{ cardPayoff(50000, 22, 1200).months | int }} months ({{ cardPayoff(50000, 22, 1200).months | months }}) to eliminate.** You will pay {{ cardPayoff(50000, 22, 1200).totalPaid | usd }} total — meaning {{ cardPayoff(50000, 22, 1200).interest | usd }} goes purely to interest. The interest adds {{ cardPayoff(50000, 22, 1200).interest / 50000 * 100 | pct }} of the original balance on top of what you borrowed.
+**The figures assume a fixed 22% APR on $50,000, no new charges and the same $1,200 payment every month.** Change the payment and the timeline moves a long way, as the table of payment amounts below shows.
 
 ## Why high-APR debt is so expensive
 

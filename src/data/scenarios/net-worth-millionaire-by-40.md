@@ -16,12 +16,12 @@ affiliateContext: "Grow your net worth faster"
 affiliatePrograms:
   - "Betterment"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## You need to invest roughly {{ savingsMonthly(1000000, 10000, 7, 180) | usd }} per month from age 25
+## Reaching $1 million by 40 takes {{ savingsMonthly(1000000, 10000, 7, 180) * 12 | usd }} a year
 
-**Starting with $10,000 at age 25 and earning an assumed 7% average annual return, you need to invest approximately {{ savingsMonthly(1000000, 10000, 7, 180) | usd }} per month to reach $1 million in net worth by age 40.** That is {{ savingsMonthly(1000000, 10000, 7, 180) * 12 | usd }} per year. That is {{ savingsMonthly(1000000, 10000, 7, 180) * 12 / 120000 * 100 | pct }} of gross pay on a $120,000 household income, so it usually takes a high income or two earners. The 7% is a planning assumption, not a forecast: real returns vary a lot from year to year.
+**Starting with $10,000 at age 25 and earning an assumed 7% average annual return, the monthly investment needed to reach $1 million in net worth by age 40 is {{ savingsMonthly(1000000, 10000, 7, 180) * 12 / 120000 * 100 | pct }} of gross pay on a $120,000 household income.** That usually takes a high income or two earners. The 7% is a planning assumption, not a forecast: real returns vary a lot from year to year.
 
 ## The math behind $1 million in 15 years
 

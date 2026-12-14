@@ -16,12 +16,12 @@ affiliatePrograms:
   - "Betterment"
   - "InvestEngine"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## The difference is {{ compoundFV(100000, 0, 5, 10, compounding=daily) - compoundFV(100000, 0, 5, 10, compounding=monthly) | usd }} on $100,000, which is barely noticeable
+## Monthly versus daily, on $100,000 at 5%
 
-**$100,000 at 5% interest compounded monthly grows to {{ compoundFV(100000, 0, 5, 10, compounding=monthly) | usd }} after 10 years. The same amount compounded daily grows to {{ compoundFV(100000, 0, 5, 10, compounding=daily) | usd }}. The difference is {{ compoundFV(100000, 0, 5, 10, compounding=daily) - compoundFV(100000, 0, 5, 10, compounding=monthly) | usd }}, just {{ (compoundFV(100000, 0, 5, 10, compounding=daily) - compoundFV(100000, 0, 5, 10, compounding=monthly)) / compoundFV(100000, 0, 5, 10, compounding=monthly) * 100 | pct(2) }} of the final balance.** For most people, compounding frequency is one of the least important factors in investment returns.
+**Compounding $100,000 at 5% daily instead of monthly for 10 years adds just {{ (compoundFV(100000, 0, 5, 10, compounding=daily) - compoundFV(100000, 0, 5, 10, compounding=monthly)) / compoundFV(100000, 0, 5, 10, compounding=monthly) * 100 | pct(2) }} to the final balance.** For most people, compounding frequency is one of the least important factors in investment returns.
 
 ## The numbers side by side
 

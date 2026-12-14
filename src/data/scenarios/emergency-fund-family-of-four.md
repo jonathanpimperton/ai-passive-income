@@ -13,12 +13,12 @@ affiliateContext: "Earn more on your savings"
 affiliatePrograms:
   - "SoFi"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## A family of four needs about {{ 6500 * 6 | usd }} for 6 months
+## Why a family needs more than a single adult
 
-**At $6,500 per month in essential expenses, a family of four needs approximately {{ 6500 * 6 | usd }} for a 6-month emergency fund.** Families generally need more than single adults: housing is larger, food costs are higher, and healthcare expenses multiply with kids. A single adult on $4,500 a month needs {{ 4500 * 6 | usd }} ([6-month emergency fund](/scenarios/6-month-emergency-fund/)).
+**At $6,500 per month in essential expenses, a family of four needs {{ (6500 - 4500) * 6 | usd }} more for a 6-month emergency fund than a single adult on $4,500 a month, who needs {{ 4500 * 6 | usd }} ([6-month emergency fund](/scenarios/6-month-emergency-fund/)).** Families generally need more than single adults: housing is larger, food costs are higher, and healthcare expenses multiply with kids.
 
 ## Family of four monthly expense breakdown
 

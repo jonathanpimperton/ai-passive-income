@@ -12,12 +12,12 @@ inputs:
   Tax Year: "{{ taxYear('uk') }}"
 resultSummary: "{{ ukTakeHome(30000, plan=plan2) | gbp }} a year, {{ ukTakeHome(30000, plan=plan2) / 12 | gbp }} a month"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## You take home {{ ukTakeHome(30000, plan=plan2) | gbp }} a year — {{ ukTakeHome(30000, plan=plan2) / 12 | gbp }} a month
+## What the Plan 2 loan costs: about {{ ukStudentLoan(30000, plan=plan2) / 12 | gbp }} a month
 
-**On a £30,000 salary with a Plan 2 student loan, your take-home pay is {{ ukTakeHome(30000, plan=plan2) | gbp }} a year, or {{ ukTakeHome(30000, plan=plan2) / 12 | gbp }} a month, after income tax, National Insurance, and loan repayments.** Without the student loan, you would take home {{ ukTakeHome(30000) | gbp }} — the loan costs you {{ ukStudentLoan(30000, plan=plan2) | gbp }} per year or about {{ ukStudentLoan(30000, plan=plan2) / 12 | gbp }} per month.
+**On a £30,000 salary with a Plan 2 student loan, repayments take {{ ukStudentLoan(30000, plan=plan2) | gbp }} a year on top of income tax and National Insurance.** Without the student loan, you would take home {{ ukTakeHome(30000) | gbp }}.
 
 ## Full deduction breakdown
 
@@ -43,7 +43,7 @@ Student loan repayments in the UK are not like a standard debt where you choose 
 
 - **Threshold:** You only repay when earning above {{ ukFact('plan2Threshold') | gbp }} per year ({{ taxYear('uk') }} rate). The government will hold the Plan 2 threshold at its 2026-27 level for three years from April 2027 ([Budget 2025 document](https://www.gov.uk/government/publications/budget-2025-document/budget-2025-html))
 - **Rate:** {{ ukFact('studentLoanRate') | pct }} of everything above the threshold
-- **Collection:** Deducted automatically through PAYE, like tax
+- **Collection:** Deducted automatically through PAYE, like tax. It is checked against each pay period, not the whole year, so a bonus or overtime month can trigger a repayment even if your annual pay ends up under the threshold; you can then claim a refund after the tax year ends ([GOV.UK](https://www.gov.uk/repaying-your-student-loan/what-you-pay))
 - **Write-off:** Any remaining balance is wiped 30 years after the April you were first due to repay (per [GOV.UK](https://www.gov.uk/repaying-your-student-loan/when-your-student-loan-gets-written-off-or-cancelled))
 
 At £30,000, you are only {{ 30000 - ukFact('plan2Threshold') | gbp }} above the threshold, so repayments are minimal. Your employer deducts about {{ ukStudentLoan(30000, plan=plan2) / 12 | gbp }} per month. If your salary drops below {{ ukFact('plan2Threshold') | gbp }}, repayments stop automatically.

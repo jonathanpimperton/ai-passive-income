@@ -24,8 +24,10 @@ import AffiliateLinks from './AffiliateLinks.astro';
 import FaqSection from './FaqSection.astro';
 import ScenarioLinks from './ScenarioLinks.astro';
 import RelatedTools from './RelatedTools.astro';
+import { resolveInlineAffiliate } from './ResultAffiliate';
 import { getCollection } from 'astro:content';
 import { CATEGORIES, TOOLS, type CategorySlug } from '@lib/tools-data';
+import { pageHasPaidLink, partnersForPage } from '@lib/affiliate-data';
 import { isEmbeddable, embedPath } from '@lib/tool-islands';
 import { UK_TAX_YEAR, UK_RATES_LAST_CHECKED, UK_NI } from '@lib/uk-rates';
 import {
@@ -72,6 +74,21 @@ const { tool } = Astro.props;
 const { name, slug, category, description, affiliateContext, affiliatePrograms, faq, relatedTools, workedExamples, lastUpdated, dataSources, calculationMethod } = tool.data;
 const categoryLabel = CATEGORIES[category]?.label ?? category;
 const toolMeta = TOOLS.find((t) => t.slug === slug);
+
+/**
+ * Affiliate notice (W3-AFF-NOTICE). The "may be affiliate links" notice above the
+ * calculator appears only when a link on the page is paid (a tracked partner in the
+ * Next step box or in the inline card beside the results). Unpaid provider cards say
+ * "We are not paid for these links" at the cards and carry no top notice. With no paid
+ * link, the reader's next calculation (Related calculators) comes before the cards.
+ * Risk wording (capital at risk, repossession) lives in the cards' own line, so it
+ * stays either way.
+ */
+const hasProviderCards = !!affiliateContext && partnersForPage(affiliatePrograms ?? [], slug).length > 0;
+const hasPaidLink =
+  pageHasPaidLink(affiliatePrograms, slug) ||
+  (['US', 'UK', 'EU'] as const).some((region) => resolveInlineAffiliate(slug, region)?.partner.tracked === true);
+const relatedBeforeCards = hasProviderCards && !hasPaidLink && relatedTools.length > 0;
 
 /**
  * Legacy `?embed` iframes (pre-Nov 2026 snippets) are sent to the embed v2
@@ -250,10 +267,10 @@ if (hasSources) tabs.push({ id: 'sources', label: 'Sources' });
       </div>
     </div>
 
-    {/* Affiliate disclosure — only on pages with affiliate links */}
-    {affiliateContext && (
+    {/* Affiliate disclosure — exactly when the page has a paid (tracked) affiliate link, whichever block carries it */}
+    {hasPaidLink && (
       <div data-embed-hide>
-        <AffiliateDisclosure />
+        <AffiliateDisclosure toolSlug={slug} />
       </div>
     )}
 
@@ -261,6 +278,13 @@ if (hasSources) tabs.push({ id: 'sources', label: 'Sources' });
     <div class="mb-8">
       <slot />
     </div>
+
+    {/* No paid link on the page: the reader's next calculation comes before the provider cards */}
+    {relatedBeforeCards && (
+      <div data-embed-hide data-related-before-cards>
+        <RelatedTools slugs={relatedTools} />
+      </div>
+    )}
 
     {/* Contextual affiliate recommendations — directly after calculator for max relevance */}
     {affiliateContext && affiliatePrograms && affiliatePrograms.length > 0 && (
@@ -464,7 +488,7 @@ if (hasSources) tabs.push({ id: 'sources', label: 'Sources' });
 {/* Scenario links + Related tools — always visible below tabs */}
 <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16 scroll-reveal" data-embed-hide>
   <ScenarioLinks toolSlug={slug} />
-  {relatedTools.length > 0 && <RelatedTools slugs={relatedTools} />}
+  {relatedTools.length > 0 && !relatedBeforeCards && <RelatedTools slugs={relatedTools} />}
 </div>
 
 {/* Back-to-calculator floating action button. Hidden buttons are

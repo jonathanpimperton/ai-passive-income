@@ -11,12 +11,12 @@ inputs:
   Retirement Length: "30 years"
 resultSummary: "Buys only {{ inflationAdjust(1000000, 3, 30, mode=value) | usd }} worth of goods after 30 years"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## Your $1 million buys only {{ inflationAdjust(1000000, 3, 30, mode=value) | usd }} worth of goods after 30 years
+## What 30 years of inflation does to a retirement budget
 
-**At 3% annual inflation, $1 million in purchasing power declines to the equivalent of {{ inflationAdjust(1000000, 3, 30, mode=value) | usd }} over a 30-year retirement.** A retiree who needs $40,000 a year in today's dollars will need {{ inflationAdjust(40000, 3, 30) | usd }} a year after 30 years of 3% inflation to keep the same lifestyle. This is why inflation is sometimes called the silent killer of retirement plans.
+**At 3% annual inflation, $1 million in purchasing power declines by {{ (1000000 - inflationAdjust(1000000, 3, 30, mode=value)) / 1000000 * 100 | pct }} over a 30-year retirement.** A retiree who needs $40,000 a year in today's dollars will need {{ inflationAdjust(40000, 3, 30) | usd }} a year after 30 years of 3% inflation to keep the same lifestyle. This is why inflation is sometimes called the silent killer of retirement plans.
 
 ## Decade-by-decade erosion
 

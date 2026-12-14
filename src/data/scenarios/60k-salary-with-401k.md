@@ -13,12 +13,12 @@ inputs:
   Tax Year: "{{ taxYear('us') }}"
 resultSummary: "{{ usTakeHome(60000, k401=10) | usd }} a year, {{ usTakeHome(60000, k401=10) / 12 | usd }} a month"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## You take home {{ usTakeHome(60000, k401=10) | usd }} a year, {{ usTakeHome(60000, k401=10) / 12 | usd }} a month, and save {{ usPay(60000).federal - usPay(60000, k401=10).federal | usd }} a year in tax
+## What a 10% 401(k) contribution really costs
 
-**On a $60,000 salary with a 10% traditional 401(k) contribution ({{ usPay(60000, k401=10).k401 | usd }} a year), your take-home is {{ usTakeHome(60000, k401=10) | usd }} a year, or {{ usTakeHome(60000, k401=10) / 12 | usd }} a month, after federal income tax and FICA ({{ taxYear('us') }} tax year, single filer, no state income tax).** Without the 401(k) you would take home {{ usTakeHome(60000) | usd }} a year, or {{ usTakeHome(60000) / 12 | usd }} a month, a difference of {{ (usTakeHome(60000) - usTakeHome(60000, k401=10)) / 12 | usd }} a month. But {{ usPay(60000, k401=10).k401 / 12 | usd }} a month goes into your retirement account, so the 401(k) costs you {{ (usTakeHome(60000) - usTakeHome(60000, k401=10)) / 12 | usd }} in cash for every {{ usPay(60000, k401=10).k401 / 12 | usd }} saved. The {{ usPay(60000).federal - usPay(60000, k401=10).federal | usd }} a year in federal tax savings is why the cost is lower than the contribution.
+**On a $60,000 salary, a 10% traditional 401(k) contribution puts {{ usPay(60000, k401=10).k401 / 12 | usd }} a month into your retirement account ({{ taxYear('us') }} tax year, single filer, no state income tax).** Without it you would take home {{ usTakeHome(60000) | usd }} a year, or {{ usTakeHome(60000) / 12 | usd }} a month, and the contribution lowers that by only {{ (usTakeHome(60000) - usTakeHome(60000, k401=10)) / 12 | usd }} a month, because it saves {{ usPay(60000).federal - usPay(60000, k401=10).federal | usd }} a year in federal tax.
 
 ## The numbers with and without a 401(k)
 

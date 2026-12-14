@@ -11,7 +11,7 @@ inputs:
   Tax year: "{{ taxYear('uk') }}"
 resultSummary: "+{{ (ukTakeHome(50000) - ukTakeHome(40000)) / 12 | gbp }} a month, +{{ ukTakeHome(50000) - ukTakeHome(40000) | gbp }} a year"
 datePublished: "2026-07-07"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 faq:
   - question: "How much of a £10,000 pay rise do you keep in the UK?"
     answer: "It depends where the rise sits. Between {{ ukFact('personalAllowance') | gbp }} and {{ ukFact('higherRateThreshold') | gbp }} you keep {{ (ukTakeHome(50000) - ukTakeHome(40000)) / 10000 * 100 | pct }} ({{ ukTakeHome(50000) - ukTakeHome(40000) | gbp }} of £10,000) after {{ ukFact('basicRate') | pct }} income tax and {{ ukFact('niMainRate') | pct }} National Insurance. Between {{ ukFact('higherRateThreshold') | gbp }} and £100,000 you keep {{ 100 - ukMarginalRate(60000) | int }}%. Between £100,000 and {{ ukFact('additionalRateThreshold') | gbp }} the Personal Allowance taper cuts it to {{ 100 - ukMarginalRate(110000) | int }}%."
@@ -23,9 +23,9 @@ faq:
     answer: "Only {{ 100 - ukMarginalRate(110000) | int }}%. Between £100,000 and {{ ukFact('additionalRateThreshold') | gbp }} the Personal Allowance taper adds an effective {{ ukMarginalRate(110000) - ukFact('niUpperRate') - ukFact('higherRate') | pct }} on top of {{ ukFact('higherRate') | pct }} income tax and {{ ukFact('niUpperRate') | pct }} National Insurance, so each extra £1,000 adds just {{ 1000 * (100 - ukMarginalRate(110000)) / 100 | gbp }} to your take-home."
 ---
 
-## A £10,000 rise puts {{ (ukTakeHome(50000) - ukTakeHome(40000)) / 12 | gbp }} a month in your pocket
+## What the rise is worth, and what it assumes
 
-**Move from £40,000 to £50,000 and your annual take-home pay rises from {{ ukTakeHome(40000) | gbp }} to {{ ukTakeHome(50000) | gbp }} — an extra {{ ukTakeHome(50000) - ukTakeHome(40000) | gbp }} a year, or {{ (ukTakeHome(50000) - ukTakeHome(40000)) / 12 | gbp }} a month.** You keep {{ (ukTakeHome(50000) - ukTakeHome(40000)) / 10000 * 100 | pct }} of the rise. The other {{ 10000 - (ukTakeHome(50000) - ukTakeHome(40000)) | gbp }} goes to HMRC before it ever reaches your bank account.
+**Moving from £40,000 to £50,000 gives you about {{ (ukTakeHome(50000) - ukTakeHome(40000)) / 12 | gbp }} more a month. Of the £10,000 rise, {{ ukIncomeTax(50000) - ukIncomeTax(40000) | gbp }} goes to income tax and {{ ukNi(50000) - ukNi(40000) | gbp }} to National Insurance. That leaves {{ ukTakeHome(50000) - ukTakeHome(40000) | gbp }} more a year.** This assumes {{ taxYear('uk') }} rates for England, Wales and Northern Ireland, the standard 1257L tax code, and no pension or student loan. You keep {{ (ukTakeHome(50000) - ukTakeHome(40000)) / 10000 * 100 | pct }} of the rise.
 
 That is a genuinely good outcome by UK standards. Every pound between £40,000 and £50,000 sits inside the basic-rate band, which is the cheapest place a pay rise can land.
 
@@ -39,7 +39,7 @@ That is a genuinely good outcome by UK standards. Every pound between £40,000 a
 | **Take-home (month)** | **{{ ukTakeHome(40000) / 12 | gbp }}** | **{{ ukTakeHome(50000) / 12 | gbp }}** |
 | Effective rate | {{ ukPay(40000).taxRate | pct1 }} | {{ ukPay(50000).taxRate | pct1 }} |
 
-Figures use the standard 1257L tax code, England/Wales/NI rates for {{ taxYear('uk') }}, no pension or student loan. The [£40,000 row](/scenarios/uk-take-home-pay/#40k) and [£50,000 row](/scenarios/uk-take-home-pay/#50k) of the UK take-home pay table show the same numbers, and the table covers every salary from £20,000 to £150,000 on the same basis. The [£50,000 page](/scenarios/50k-salary-uk-take-home/) breaks the new salary down line by line.
+The [£40,000 row](/scenarios/uk-take-home-pay/#40k) and [£50,000 row](/scenarios/uk-take-home-pay/#50k) of the UK take-home pay table show the same numbers, and the table covers every salary from £20,000 to £150,000 on the same basis. The [£50,000 page](/scenarios/50k-salary-uk-take-home/) breaks the new salary down line by line.
 
 ## Where the {{ 10000 - (ukTakeHome(50000) - ukTakeHome(40000)) | gbp }} goes
 

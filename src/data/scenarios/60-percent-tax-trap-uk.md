@@ -11,7 +11,7 @@ inputs:
   Tax Year: "{{ taxYear('uk') }}"
 resultSummary: "{{ 1000 * (100 - ukMarginalRate(110000)) / 100 | gbp }} kept of every extra £1,000"
 datePublished: "2026-07-07"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 faq:
   - question: "What is the 60% tax trap in the UK?"
     answer: "Between £100,000 and {{ ukFact('additionalRateThreshold') | gbp }} of adjusted net income, your Personal Allowance is withdrawn at £1 for every £2 earned over £100,000. Combined with {{ ukFact('higherRate') | pct }} income tax, that creates an effective {{ ukMarginalRate(110000) - ukFact('niUpperRate') | pct }} income tax rate on this band — {{ ukMarginalRate(110000) | pct }} once {{ ukFact('niUpperRate') | pct }} National Insurance is included."
@@ -25,9 +25,9 @@ faq:
     answer: "The standard mitigation is pension contributions: adjusted net income is measured after gross pension contributions, so many people in this band contribute enough to bring it below £100,000, which restores the full allowance. Gift Aid donations also reduce adjusted net income. What suits you depends on your circumstances."
 ---
 
-## Every extra £1,000 in this band is worth {{ 1000 * (100 - ukMarginalRate(110000)) / 100 | gbp }}
+## How high the marginal rate goes
 
-**Between £100,000 and {{ ukFact('additionalRateThreshold') | gbp }}, each extra £1,000 you earn adds just {{ 1000 * (100 - ukMarginalRate(110000)) / 100 | gbp }} to your take-home pay.** The marginal deduction rate is {{ ukMarginalRate(110000) | pct }} — higher than the {{ ukMarginalRate(200000) | pct }} someone on £200,000 pays on their next pound, and the highest rate on the standard income tax and NI schedule.
+**Between £100,000 and {{ ukFact('additionalRateThreshold') | gbp }}, the marginal deduction rate is {{ ukMarginalRate(110000) | pct }} — higher than the {{ ukMarginalRate(200000) | pct }} someone on £200,000 pays on their next pound, and the highest rate on the standard income tax and NI schedule.**
 
 Across the whole band the numbers are stark: earning the full {{ ukFact('additionalRateThreshold') - 100000 | gbp }} from £100,000 to {{ ukFact('additionalRateThreshold') | gbp }} adds {{ ukTakeHome(ukFact('additionalRateThreshold')) - ukTakeHome(100000) | gbp }} a year ({{ (ukTakeHome(ukFact('additionalRateThreshold')) - ukTakeHome(100000)) / 12 | gbp }} a month) to your take-home. You keep {{ 100 - ukMarginalRate(110000) | int }}p of every pound. If you are asking what £100,000 itself pays, the [£100,000 breakdown](/scenarios/100k-salary-uk-tax/) has it: {{ ukTakeHome(100000) | gbp }} a year, {{ ukTakeHome(100000) / 12 | gbp }} a month.
 
@@ -60,7 +60,7 @@ This is the strangest feature of the trap: once the allowance is fully withdrawn
 
 ## The standard mitigation: pension contributions
 
-The taper is based on **adjusted net income**, not salary — and adjusted net income is calculated after deducting gross pension contributions and Gift Aid donations. This is why the near-universal response to the trap is pensions: many people earning in this band contribute enough to bring adjusted net income below £100,000, which restores the full Personal Allowance. Every pound contributed inside the trap effectively avoids the {{ ukMarginalRate(110000) - ukFact('niUpperRate') | pct }} rate, and salary sacrifice arrangements save the {{ ukFact('niUpperRate') | pct }} NI as well. [Tax at £100,000](/scenarios/100k-salary-uk-tax/) works through a £5,000 contribution on a £105,000 salary.
+The taper is based on **adjusted net income**, not salary — and adjusted net income is calculated after deducting gross pension contributions and Gift Aid donations, and it includes savings interest and dividends ([GOV.UK](https://www.gov.uk/guidance/adjusted-net-income)). This is why the near-universal response to the trap is pensions: many people earning in this band contribute enough to bring adjusted net income below £100,000, which restores the full Personal Allowance. Every pound contributed inside the trap effectively avoids the {{ ukMarginalRate(110000) - ukFact('niUpperRate') | pct }} rate, and salary sacrifice arrangements save the {{ ukFact('niUpperRate') | pct }} NI as well. [Tax at £100,000](/scenarios/100k-salary-uk-tax/) works through a £5,000 contribution on a £105,000 salary.
 
 Whether that trade-off makes sense for you depends on cash-flow needs, existing pension provision, and annual allowance limits — this is a description of how the rules work, not personal advice.
 

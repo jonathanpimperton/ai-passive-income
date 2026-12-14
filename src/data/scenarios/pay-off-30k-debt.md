@@ -14,12 +14,12 @@ affiliateContext: "Consolidate your debt at a lower rate"
 affiliatePrograms:
   - "SoFi"
 datePublished: "2026-03-02"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## {{ cardPayoff(30000, 18, 800).months | months }} at $800/month
+## What these figures assume
 
-**Paying $800 a month on $30,000 of debt at 18% APR takes {{ cardPayoff(30000, 18, 800).months | months }} ({{ cardPayoff(30000, 18, 800).months | int }} months) to pay off, and costs {{ cardPayoff(30000, 18, 800).interest | usd }} in total interest.** You pay {{ cardPayoff(30000, 18, 800).totalPaid | usd }} to clear a $30,000 balance, {{ cardPayoff(30000, 18, 800).interest / 30000 * 100 | pct }} more than you originally owed.
+**The figures assume a fixed 18% APR on $30,000, no new charges and the same $800 payment every month.** Change any of those and the payoff changes; the last section below shows a bigger payment, a different rate and a lump-sum windfall.
 
 ## How 18% APR eats into every payment
 

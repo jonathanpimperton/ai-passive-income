@@ -15,12 +15,12 @@ affiliatePrograms:
   - "LendingTree"
   - "SoFi"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## {{ loanPayment(50000, 7, 4) | usd }} per month for 48 months — {{ loanTotalInterest(50000, 7, 4) | usd }} in interest
+## You repay {{ 50000 + loanTotalInterest(50000, 7, 4) | usd }} in total
 
-**A $50,000 car loan at 7% APR over 4 years costs {{ loanPayment(50000, 7, 4) | usd }} per month.** You will pay {{ 50000 + loanTotalInterest(50000, 7, 4) | usd }} in total, with {{ loanTotalInterest(50000, 7, 4) | usd }} going to interest. Compared to mortgage-length loans, the shorter term keeps interest charges relatively contained — but {{ loanTotalInterest(50000, 7, 4) | usd }} is still a meaningful chunk of the vehicle's purchase price.
+**A $50,000 car loan at 7% APR over 4 years means {{ 4 * 12 | int }} payments, and interest adds {{ loanTotalInterest(50000, 7, 4) / 50000 * 100 | pct }} to the amount you borrowed.** Compared to mortgage-length loans, the shorter term keeps interest charges relatively contained — but that is still a meaningful chunk of the vehicle's purchase price.
 
 ## Month-by-month breakdown
 

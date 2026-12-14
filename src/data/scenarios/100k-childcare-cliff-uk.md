@@ -11,7 +11,7 @@ inputs:
   Tax Year: "{{ taxYear('uk') }}"
 resultSummary: "A £5,000 rise nets {{ ukTakeHome(105000) - ukTakeHome(100000) | gbp }} and can cost up to £2,000 of childcare support"
 datePublished: "2026-07-07"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 faq:
   - question: "Do you lose Tax-Free Childcare at £100,000?"
     answer: "Yes. GOV.UK's eligibility rules say you cannot get Tax-Free Childcare if you — or your partner — have adjusted net income over £100,000. It is a cliff edge, not a taper: £1 over the threshold ends eligibility entirely."
@@ -23,9 +23,9 @@ faq:
     answer: "The test is adjusted net income, not salary, so the standard approach is pension contributions: many people in this band contribute enough to bring adjusted net income to £100,000 or below, which preserves childcare eligibility and restores the Personal Allowance at the same time. Whether that suits you depends on your circumstances."
 ---
 
-## Cross £100,000 and you can lose more than you gain
+## A taper on tax, a cliff on childcare
 
-**At £100,000, a £1,000 pay rise adds {{ 1000 * (100 - ukMarginalRate(110000)) / 100 | gbp }} to your take-home — and if it tips your adjusted net income over the threshold, it can simultaneously end every penny of your government childcare support.** For a parent using Tax-Free Childcare and the 30 funded hours, that trade can cost more than the rise pays: an effective marginal rate above 100%.
+**Between £100,000 and {{ ukFact('additionalRateThreshold') | gbp }}, each extra pound is taxed at an effective {{ ukMarginalRate(110000) | pct }} — and if it tips your adjusted net income over the threshold, it can simultaneously end every penny of your government childcare support.** For a parent using Tax-Free Childcare and the 30 funded hours, that trade can cost more than the rise pays: an effective marginal rate above 100%.
 
 The tax side of this is the well-known [60% tax trap](/scenarios/60-percent-tax-trap-uk/) — {{ ukFact('higherRate') | pct }} income tax, plus {{ ukMarginalRate(110000) - ukFact('niUpperRate') - ukFact('higherRate') | pct }} from the Personal Allowance taper, plus {{ ukFact('niUpperRate') | pct }} National Insurance, leaves {{ 100 - ukMarginalRate(110000) | int }}p from each extra pound between £100,000 and {{ ukFact('additionalRateThreshold') | gbp }}. The childcare side is less discussed and sharper, because it is not a taper. It is a cliff. For what £100,000 itself pays, see the [£100,000 breakdown](/scenarios/100k-salary-uk-tax/) ({{ ukTakeHome(100000) | gbp }} a year, {{ ukTakeHome(100000) / 12 | gbp }} a month) or the [£100,000 row of the take-home table](/scenarios/uk-take-home-pay/#100k).
 

@@ -16,12 +16,12 @@ affiliatePrograms:
   - "Betterment"
   - "InvestEngine"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## $100,000 becomes {{ compoundFV(100000, 0, 7, 20) | usd }} with dividends reinvested
+## Reinvesting multiplies the starting amount by {{ compoundFV(100000, 0, 7, 20) / 100000 | num(1) }}
 
-**A $100,000 investment earning 7% a year, compounded monthly, grows to approximately {{ compoundFV(100000, 0, 7, 20) | usd }} over 20 years when all dividends and gains are reinvested.** That is {{ compoundEarned(100000, 0, 7, 20) | usd }} of investment growth, or {{ compoundFV(100000, 0, 7, 20) / 100000 | num(1) }} times your starting amount, with no additional contributions.
+**A $100,000 investment earning 7% a year, compounded monthly, adds {{ compoundEarned(100000, 0, 7, 20) | usd }} of investment growth over 20 years, with all dividends and gains reinvested and no additional contributions.**
 
 ## Reinvesting vs spending dividends
 

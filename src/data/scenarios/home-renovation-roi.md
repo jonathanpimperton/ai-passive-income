@@ -14,12 +14,12 @@ affiliateContext: "Start investing with low fees"
 affiliatePrograms:
   - "Betterment"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## At 75% recovery you lose {{ 50000 - 37500 | usd }} on a $50,000 renovation
+## The {{ 37500 / 50000 * 100 | pct }} recovery rate is an assumption
 
-**Suppose a $50,000 home renovation adds $37,500 of resale value at sale. That is a cost recovery rate of {{ 37500 / 50000 * 100 | pct }} and an ROI of {{ (37500 - 50000) / 50000 * 100 | pct }}.** The 75% is an assumption for this example, not a measured figure for your project: what a renovation recovers depends on the project, the market and your home. In strict financial terms the loss is {{ 50000 - 37500 | usd }}, but renovation decisions are rarely about pure financial return. Livability, maintenance prevention and sale speed all factor in.
+**Suppose a $50,000 home renovation adds $37,500 of resale value at sale.** The recovery rate is an assumption for this example, not a measured figure for your project: what a renovation recovers depends on the project, the market and your home. In strict financial terms it is a loss, but renovation decisions are rarely about pure financial return. Livability, maintenance prevention and sale speed all factor in.
 
 ## Which renovations recover the most?
 

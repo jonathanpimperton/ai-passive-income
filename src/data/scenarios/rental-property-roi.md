@@ -18,9 +18,9 @@ datePublished: "2026-03-04"
 dateModified: "2026-12-14"
 ---
 
-## Expect roughly {{ (850 * 12 - 3600 + 200000 * 2.5 / 100) / 200000 * 100 | pct1 }} annual total return: {{ (850 * 12 - 3600) / 200000 * 100 | pct1 }} yield plus 2.5% appreciation
+## Where the return comes from
 
-**A £200,000 rental property bringing in £850/month in rent, after £3,600 of yearly expenses, delivers approximately {{ (850 * 12 - 3600 + 200000 * 2.5 / 100) / 200000 * 100 | pct1 }} annual total return before tax.** That combines a {{ (850 * 12 - 3600) / 200000 * 100 | pct1 }} net rental yield with an assumed 2.5% annual capital appreciation. It is not explosive growth, but it is a tangible asset producing regular income. The appreciation rate is an assumption, not a forecast: check the latest [UK House Price Index](https://www.gov.uk/government/collections/uk-house-price-index-reports) for what prices are doing now.
+**A £200,000 rental property bringing in £850/month in rent, after £3,600 of yearly expenses, earns a {{ (850 * 12 - 3600) / 200000 * 100 | pct1 }} net rental yield before tax.** Add an assumed 2.5% annual capital appreciation and you have the total return. It is not explosive growth, but it is a tangible asset producing regular income. The appreciation rate is an assumption, not a forecast: check the latest [UK House Price Index](https://www.gov.uk/government/collections/uk-house-price-index-reports) for what prices are doing now.
 
 ## Breaking down the numbers
 

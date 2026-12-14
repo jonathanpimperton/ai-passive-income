@@ -159,6 +159,11 @@ export const SYNONYMS: Record<string, string[]> = {
   methodology: ['methodology', 'how we calculate', 'formula'],
   formula: ['formula', 'how we calculate', 'methodology'],
   'how we calculate': ['how we calculate', 'methodology', 'formula'],
+  // One meaning, four spellings. Deliberately NOT bare "raise" (US usage; it finds the US page on its own).
+  'pay rise': ['pay rise', 'payrise', 'pay increase', 'salary increase'],
+  payrise: ['pay rise', 'payrise', 'pay increase', 'salary increase'],
+  'pay increase': ['pay rise', 'payrise', 'pay increase', 'salary increase'],
+  'salary increase': ['pay rise', 'payrise', 'pay increase', 'salary increase'],
 };
 
 /** Words that never have to match (they describe the site, not the page). */
@@ -215,6 +220,19 @@ export const TOOL_TAGS: Record<string, string[]> = {
   'inflation': ['cpi', 'purchasing power', 'prices'],
   'emergency-fund': ['rainy day', 'safety net'],
   'rent-vs-buy': ['renting vs buying', 'rent or buy'],
+};
+
+/**
+ * Curated aliases per scenario slug (weighted like a title, and the whole-query
+ * bonus below applies). Needed because scenario titles are number-led
+ * ("40k to 50k Rise: +600 a Month"), so the page that IS the answer to a
+ * plain-words query can lose to an article that merely has the words in its
+ * headline (the 100k childcare cliff title contains "Pay Rise"). Same job as
+ * TOOL_TAGS for calculators.
+ */
+export const SCENARIO_TAGS: Record<string, string[]> = {
+  'pay-rise-shock-uk': ['pay rise'],
+  'pay-rise-shock-us': ['pay rise', 'pay raise', 'raise'],
 };
 
 const UK_HINT = /(\u00a3|\buk\b|\bisa\b|\blisa\b|\bhmrc\b|stamp duty|national insurance|\bsipp\b|plan [125]\b|student loan)/i;
@@ -333,6 +351,7 @@ export function buildSearchIndex(input: SearchIndexInput): SearchEntry[] {
       k: 'scenario',
       d: trimDesc(sc.description),
       s: tags(sc.slug.replace(/-/g, ' '), sc.keywords),
+      a: SCENARIO_TAGS[sc.slug] ? tags(SCENARIO_TAGS[sc.slug]) : undefined,
       r: regionOf(`${sc.title} ${sc.slug.replace(/-/g, ' ')}`),
     });
   }
@@ -358,7 +377,7 @@ export function buildSearchIndex(input: SearchIndexInput): SearchEntry[] {
 
   const pages: SearchEntry[] = [
     { t: 'All tools and calculators', u: '/tools/', k: 'page', s: tags('all tools calculators list browse directory') },
-    { t: 'Scenarios: worked answers', u: '/scenarios/', k: 'page', s: tags('scenario scenarios instant answer worked example') },
+    { t: 'Scenarios: worked examples', u: '/scenarios/', k: 'page', s: tags('scenario scenarios instant answer worked example') },
     { t: 'Comparisons', u: '/comparisons/', k: 'page', s: tags('comparison comparisons vs versus compare') },
     { t: 'About CalcRun', u: '/about/', k: 'page', s: tags('about who') },
     { t: 'Who builds CalcRun', u: '/author/', k: 'page', s: tags('author accountant who builds about') },
@@ -385,6 +404,8 @@ interface Prepared {
   order: number;
   title: Field;
   alias: Field;
+  /** Each curated alias as one whole stemmed phrase, for the whole-query bonus */
+  aliasPhrases: Set<string>;
   tags: Field;
   desc: Field;
 }
@@ -408,6 +429,7 @@ export function prepareIndex(entries: SearchEntry[]): PreparedIndex {
       order,
       title: field(normalizeText(entry.t)),
       alias: field(entry.a || ''),
+      aliasPhrases: new Set((entry.a || '').split(' | ').map((ph) => words(ph).join(' ')).filter(Boolean)),
       tags: field(entry.s || ''),
       desc: field(normalizeText(entry.d || '')),
     })),
@@ -468,6 +490,9 @@ const KIND_WEIGHT: Record<SearchKind, number> = {
   row: 2,
   method: -6,
 };
+
+/** Added when a curated alias equals the whole (single-concept) query. */
+const ALIAS_EXACT_BONUS = 15;
 
 function isNumber(w: string): boolean {
   return /^\d/.test(w);
@@ -538,6 +563,19 @@ export function searchIndex(index: PreparedIndex, query: string, opts: SearchOpt
     if (!ok) continue;
     total += KIND_WEIGHT[p.entry.k];
     if (titleHits === concepts.length) total += 10;
+    // A curated scenario alias that IS the whole query marks the page's canonical phrase. It beats a
+    // page that only has those words somewhere in its headline (number-led scenario titles). Scenarios
+    // only: TOOL_TAGS are recall aliases, not canonical phrases, and must not outrank the visitor's own
+    // region or the more specific calculator ("how much house", "savings", "jpg"). Single-concept
+    // queries only (a longer query is a different question); a synonym counts a little less than the literal.
+    if (concepts.length === 1 && p.entry.k === 'scenario') {
+      for (let ai = 0; ai < concepts[0].length; ai++) {
+        if (p.aliasPhrases.has(concepts[0][ai])) {
+          total += ai === 0 ? ALIAS_EXACT_BONUS : ALIAS_EXACT_BONUS * 0.8;
+          break;
+        }
+      }
+    }
     if (concepts[0].some((alt) => p.title.text.startsWith(` ${alt} `))) total += 6;
     if (region && p.entry.r === region) total += typedRegion ? 20 : 7;
     if (region && p.entry.r && p.entry.r !== region) total -= typedRegion ? 20 : 3;
@@ -556,7 +594,7 @@ export function resultLabel(e: Pick<SearchEntry, 'k' | 'u'>): string {
       return 'Calculator';
     case 'hub': return 'Table';
     case 'row': return 'Answer';
-    case 'scenario': return 'Worked answer';
+    case 'scenario': return 'Worked example';
     case 'comparison': return 'Comparison';
     case 'method': return 'How we calculate';
     default: return 'Page';

@@ -249,7 +249,7 @@ const panelId = `${id}-panel`;
       if (e.u.startsWith('/tools/utility/')) return 'Tool';
       return 'Calculator';
     }
-    return { hub: 'Table', row: 'Answer', scenario: 'Worked answer', comparison: 'Comparison', method: 'How we calculate', page: 'Page' }[e.k] || 'Page';
+    return { hub: 'Table', row: 'Answer', scenario: 'Worked example', comparison: 'Comparison', method: 'How we calculate', page: 'Page' }[e.k] || 'Page';
   }
 
   function bind(root: HTMLElement) {

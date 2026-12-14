@@ -15,12 +15,12 @@ affiliateContext: "Earn more on your savings"
 affiliatePrograms:
   - "SoFi"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## You need to save about {{ savingsMonthly(10000, 500, 4.5, 12) | usd }} per month — roughly {{ savingsMonthly(10000, 500, 4.5, 12) * 12 / 52 | usd }} per week
+## Roughly {{ savingsMonthly(10000, 500, 4.5, 12) * 12 / 52 | usd }} a week
 
-**Starting with $500 in savings and earning an assumed 4.5% a year in a high-yield account, you need approximately {{ savingsMonthly(10000, 500, 4.5, 12) | usd }} per month to reach $10,000 in 12 months.** Over the year, you contribute {{ savingsMonthly(10000, 500, 4.5, 12) * 12 | usd }} out of pocket. Interest adds {{ 10000 - 500 - savingsMonthly(10000, 500, 4.5, 12) * 12 | usd }}, and your starting $500 provides the rest. At this short timeline, the return rate matters far less than consistent contributions. Savings account rates are variable; the Federal Reserve's target range stood at 3.75-4.00% after its 17 September 2026 decision ([Federal Reserve, read 15 November 2026](https://www.federalreserve.gov/monetarypolicy/openmarket.htm)), and 4.5% is an example rate, not a quote.
+**Starting with $500 in savings and earning an assumed 4.5% a year in a high-yield account, reaching $10,000 in 12 months means contributing {{ savingsMonthly(10000, 500, 4.5, 12) * 12 | usd }} out of pocket over the year.** Interest adds {{ 10000 - 500 - savingsMonthly(10000, 500, 4.5, 12) * 12 | usd }}, and your starting $500 provides the rest. At this short timeline, the return rate matters far less than consistent contributions. Savings account rates are variable; the Federal Reserve's target range stood at 3.75-4.00% after its 17 September 2026 decision ([Federal Reserve, read 15 November 2026](https://www.federalreserve.gov/monetarypolicy/openmarket.htm)), and 4.5% is an example rate, not a quote.
 
 ## Breaking it down by pay schedule
 

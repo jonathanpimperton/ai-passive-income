@@ -11,12 +11,12 @@ inputs:
   Time Period: "20 years"
 resultSummary: "Worth only {{ inflationAdjust(100000, 3, 20, mode=value) | usd }} in today's dollars"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## $100,000 will buy only {{ inflationAdjust(100000, 3, 20, mode=value) | usd }} worth of today's goods
+## Prices rise {{ (inflationAdjust(100000, 3, 20) / 100000 - 1) * 100 | pct }} over 20 years
 
-**At 3% average annual inflation, $100,000 loses {{ (100000 - inflationAdjust(100000, 3, 20, mode=value)) / 100000 * 100 | pct }} of its purchasing power over 20 years.** In two decades the same $100,000 buys what {{ inflationAdjust(100000, 3, 20, mode=value) | usd }} would buy today. Put another way: you would need {{ inflationAdjust(100000, 3, 20) | usd }} in 20 years to match the buying power of $100,000 today.
+**At 3% average annual inflation, $100,000 loses {{ (100000 - inflationAdjust(100000, 3, 20, mode=value)) / 100000 * 100 | pct }} of its purchasing power over 20 years.** Put another way: you would need {{ inflationAdjust(100000, 3, 20) | usd }} in 20 years to match the buying power of $100,000 today.
 
 ## How 3% feels small but compounds into something large
 

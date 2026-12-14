@@ -12,7 +12,7 @@ inputs:
   Tax year: "{{ taxYear('uk') }}"
 resultSummary: "{{ ukCgt(100000, 60000) | gbp }} CGT on a £100,000 gain"
 datePublished: "2026-07-07"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 faq:
   - question: "What rate of capital gains tax do I pay on a second home in {{ taxYear('uk') }}?"
     answer: "{{ ukFact('cgtBasicRate') | pct }} on any gain that fits inside your unused basic-rate band, and {{ ukFact('cgtHigherRate') | pct }} on the rest. Higher and additional-rate taxpayers pay {{ ukFact('cgtHigherRate') | pct }} on the whole taxable gain. Because a large property gain is added to your income when working out which band it falls in, most of a typical second-home gain ends up taxed at {{ ukFact('cgtHigherRate') | pct }} even for basic-rate earners."
@@ -24,9 +24,9 @@ faq:
     answer: "Only on part of the gain. Private Residence Relief exempts the years you lived in the property as your main home, plus the final 9 months of ownership, apportioned over the total time you owned it. If you have always let the property out and never lived in it, the full gain is taxable."
 ---
 
-## {{ ukCgt(100000, 60000) | gbp }} to HMRC on a £100,000 gain
+## How the gain is taxed
 
-**Sell a second home in {{ taxYear('uk') }} for £300,000 that you bought for £200,000, and as a higher-rate taxpayer (for example on a £60,000 salary) you'll pay {{ ukCgt(100000, 60000) | gbp }} in capital gains tax — {{ ukCgt(100000, 60000) / 100000 * 100 | pct1 }} of the gain.** After the {{ ukFact('cgtAnnualExempt') | gbp }} annual exempt amount, the remaining {{ 100000 - ukFact('cgtAnnualExempt') | gbp }} is taxed at the {{ ukFact('cgtHigherRate') | pct }} residential property rate.
+**Sell a second home in {{ taxYear('uk') }} for £300,000 that you bought for £200,000, and as a higher-rate taxpayer (for example on a £60,000 salary) the tax takes {{ ukCgt(100000, 60000) / 100000 * 100 | pct1 }} of the gain.** After the {{ ukFact('cgtAnnualExempt') | gbp }} annual exempt amount, the remaining {{ 100000 - ukFact('cgtAnnualExempt') | gbp }} is taxed at the {{ ukFact('cgtHigherRate') | pct }} residential property rate.
 
 Unlike your main home, a second property — a holiday home, a buy-to-let, an inherited house you kept — gets no private residence exemption. The gain is taxable, and HMRC expects the money within 60 days of completion, not at the next self-assessment.
 
