@@ -557,6 +557,12 @@ When starting a new session on this project:
      - Freshness will fail next on Mon 7 Dec (Scottish Budget, 3 Dec) and on Mon 21 Dec (BoE,
        17 Dec) unless those rows are done first.
      - Next steps are in the plan's Section 0, 1 Dec block.
+   - **Session 9 (14 Dec 2026): an external (ChatGPT) review was triaged into the plan, and the
+     order was revised.** See the plan's Section 0, session 9 block, which supersedes the 1 Dec
+     next steps. Three new W3 tasks: W3-INTRO-REV, W3-SEARCH and W3-GA-URL. W3-ROLL/W3-CTA moved
+     up and W3-CTA's scope was widened. Branches `nov26/scot-2027` (Scottish Budget row) and
+     `nov26/w3-rollover` (Decision B, must be live before 1 Jan 2027) were started. Nothing was
+     pushed.
    - **Session 7 (20 Nov 2026), history (superseded by session 8 above):** paused at a safe point;
      live was then `272ca0d`.
      - `nov26/w2-followups` was rebased onto `272ca0d`, with 3 conflicts resolved by the
