@@ -35,6 +35,8 @@ const AMOUNT = '41237';
 const START = `${FIXTURE}#fx-salary=${AMOUNT}&fx-pension=0`;
 const RESULT_41237 = 'Salary 41237, pension 0, region england, loan no';
 const CONSENT_KEY = 'calcrun-cookie-consent';
+/** The notice's failure sentence ("didn\u2019t", with a typographic apostrophe). */
+const CARRIED_OVER = /didn.t carry over/;
 
 const GTAG_EMULATOR = `(function () {
   var ID = new URL(document.currentScript.src).searchParams.get('id');
@@ -98,6 +100,7 @@ interface Scenario {
 
 async function instrumented(browser: Browser, baseURL: string, scenario: Scenario): Promise<{ context: BrowserContext; rec: Recorded }> {
   const context = await browser.newContext({ baseURL, timezoneId: scenario.timezoneId, locale: 'en-GB' });
+  const ownHost = new URL(baseURL).hostname;
   const rec: Recorded = { hits: [], requests: [], gtagScriptRequests: [], unexpected: [] };
   if (scenario.consent) {
     await context.addInitScript(([k, v]) => window.localStorage.setItem(k, v), [CONSENT_KEY, scenario.consent]);
@@ -105,7 +108,7 @@ async function instrumented(browser: Browser, baseURL: string, scenario: Scenari
   await context.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    if (url.hostname === 'localhost') return route.continue();
+    if (url.hostname === ownHost) return route.continue();
     if (/(^|\.)googletagmanager\.com$/.test(url.hostname)) {
       rec.gtagScriptRequests.push(request.url());
       return route.fulfill({ status: 200, contentType: 'application/javascript', body: GTAG_EMULATOR });
@@ -119,7 +122,7 @@ async function instrumented(browser: Browser, baseURL: string, scenario: Scenari
     return route.abort();
   });
   context.on('request', (request) => {
-    if (new URL(request.url()).hostname !== 'localhost') return;
+    if (new URL(request.url()).hostname !== ownHost) return;
     rec.requests.push({ url: request.url(), method: request.method(), postData: request.postData(), headers: request.allHeaders() });
   });
   return { context, rec };
@@ -314,6 +317,7 @@ test.describe('restore outcomes', () => {
     const notice = page.locator('[data-url-restore-notice]');
     await expect(notice).toBeVisible();
     await expect(notice).toHaveAttribute('role', 'status');
+    await expect(notice).toContainText(CARRIED_OVER);
     await expect(notice).toContainText('Salary and Region'); // names each input that failed
     await expect(notice).toContainText('Pension'); // names the adjusted input
     await expect(notice).toContainText('500'); // the value in the link
@@ -335,7 +339,7 @@ test.describe('restore outcomes', () => {
     await page.getByLabel('Region').selectOption('scotland');
     await expect(page.getByTestId('result')).toHaveText('Salary 41237, pension 100, region scotland, loan yes');
     await expect(notice).toContainText('Pension'); // the adjustment stays visible until that input is edited
-    await expect(notice).not.toContainText("didn't carry over");
+    await expect(notice).not.toContainText(CARRIED_OVER);
 
     await page.waitForTimeout(500);
     await expectNoLeak(rec, '500');
@@ -352,7 +356,8 @@ test.describe('restore outcomes', () => {
     await page.waitForTimeout(450); // state write
     await page.reload();
     await expect(page.getByTestId('result')).toHaveText('No result');
-    await expect(page.getByRole('status').filter({ hasText: "didn't carry over" })).toContainText('Salary');
+    await expect(page.locator('[data-url-restore-notice]')).toContainText(CARRIED_OVER);
+    await expect(page.locator('[data-url-restore-notice]')).toContainText('Salary');
     await context.close();
   });
 
@@ -363,7 +368,7 @@ test.describe('restore outcomes', () => {
     await expect(page.getByTestId('result')).toHaveText('No result');
     await page.getByTestId('reset').click();
     await expect(page.getByTestId('result')).toHaveText('Salary 35000, pension 5, region england, loan no');
-    await expect(page.getByRole('status').filter({ hasText: "didn't carry over" })).toHaveCount(0);
+    await expect(page.locator('[data-url-restore-notice]')).toHaveCount(0);
     await context.close();
   });
 });
