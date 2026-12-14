@@ -12,6 +12,7 @@
  */
 import { useState } from 'react';
 import SliderInput from '../ui/SliderInput';
+import ShareButton from '../ui/ShareButton';
 import UrlRestoreNotice from '../ui/UrlRestoreNotice';
 import {
   UrlStateProvider,
@@ -20,7 +21,6 @@ import {
   useUrlRestoreStatus,
   getShareableUrl,
   clearRestoreOutcomes,
-  SHARE_LINK_NOTICE,
 } from '../../lib/url-state';
 
 const REGIONS = ['england', 'scotland'] as const;
@@ -61,7 +61,7 @@ function Fixture() {
       </output>
       <div className="flex gap-2">
         <button type="button" data-testid="share" onClick={() => setShared(getShareableUrl())} className="rounded-lg border border-neutral-200 px-3 py-2 text-sm">
-          Share
+          Show share link
         </button>
         <button
           type="button"
@@ -78,7 +78,9 @@ function Fixture() {
           Reset
         </button>
       </div>
-      <p className="text-sm text-neutral-600">{SHARE_LINK_NOTICE}</p>
+      <div>
+        <ShareButton toolSlug="fixture" toolName="URL state fixture" />
+      </div>
       <output data-testid="share-url" className="block break-all text-sm">
         {shared}
       </output>

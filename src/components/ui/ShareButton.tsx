@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { Share2, Link, Check } from 'lucide-react';
-import { getShareableUrl } from '../../lib/url-state';
+import { getShareableUrl, SHARE_LINK_NOTICE, useUrlRestoreStatus } from '../../lib/url-state';
+import { linkCarriesFigures, socialShareUrls } from '../../lib/share-links';
 
 interface ShareButtonProps {
   toolSlug: string;
@@ -74,13 +75,20 @@ async function copyText(text: string, host: HTMLElement | null): Promise<boolean
  *
  * "Copied!" is shown only when the clipboard write succeeded; otherwise the
  * link appears selected in a read-only field with copy instructions.
- * The copied link is getShareableUrl(): the page URL plus calculator state
- * params once URL state is enabled (Wave 3), never tracking params.
+ * The copied link is getShareableUrl(): the page URL plus the visitor's figures
+ * in the fragment once URL state is enabled (Wave 3), never tracking params.
+ * Whenever that link carries figures, SHARE_LINK_NOTICE sits beside Copy link.
+ * The social buttons share the page only (origin + path, never the fragment:
+ * a provider's share dialog would otherwise receive the figures in its query
+ * string). While a field failed to restore the result is withheld, so the
+ * panel offers nothing to share.
  */
 export default function ShareButton({ toolSlug, toolName }: ShareButtonProps) {
   const [open, setOpen] = useState(false);
   const [copyState, setCopyState] = useState<CopyState>('idle');
   const [fallbackUrl, setFallbackUrl] = useState('');
+  const [carriesFigures, setCarriesFigures] = useState(false);
+  const { blocked } = useUrlRestoreStatus();
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const fallbackRef = useRef<HTMLInputElement>(null);
@@ -88,6 +96,7 @@ export default function ShareButton({ toolSlug, toolName }: ShareButtonProps) {
   const copying = useRef(false); // the legacy copy path briefly moves focus to a temporary textarea
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const panelId = useId();
+  const noticeId = `${panelId}-notice`;
 
   const shareText = `Check out this ${toolName} from CalcRun`;
 
@@ -112,6 +121,7 @@ export default function ShareButton({ toolSlug, toolName }: ShareButtonProps) {
 
   const handleCopyLink = useCallback(async () => {
     const url = getShareableUrl();
+    setCarriesFigures(linkCarriesFigures(url));
     copying.current = true;
     let ok = false;
     try {
@@ -139,20 +149,18 @@ export default function ShareButton({ toolSlug, toolName }: ShareButtonProps) {
   }, [copyState]);
 
   const handleShare = useCallback((platform: Exclude<Platform, 'copy'>) => {
-    const url = encodeURIComponent(getShareableUrl());
-    const text = encodeURIComponent(shareText);
-
-    const shareUrls: Record<Exclude<Platform, 'copy'>, string> = {
-      twitter: `https://twitter.com/intent/tweet?text=${text}&url=${url}`,
-      facebook: `https://www.facebook.com/sharer/sharer.php?u=${url}`,
-      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
-      reddit: `https://www.reddit.com/submit?url=${url}&title=${text}`,
-    };
+    // Page only, never the figures (see share-links.ts)
+    const shareUrls = socialShareUrls(getShareableUrl(), shareText);
 
     fireGa4Event(platform);
     window.open(shareUrls[platform], '_blank', 'noopener,width=600,height=500');
     close(false);
   }, [shareText, fireGa4Event, close]);
+
+  const openPanel = () => {
+    setCarriesFigures(linkCarriesFigures(getShareableUrl()));
+    setOpen(true);
+  };
 
   // Close on outside click
   useEffect(() => {
@@ -214,7 +222,7 @@ export default function ShareButton({ toolSlug, toolName }: ShareButtonProps) {
       <button
         ref={buttonRef}
         type="button"
-        onClick={() => (open ? close(false) : setOpen(true))}
+        onClick={() => (open ? close(false) : openPanel())}
         className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all duration-200 text-primary-600 bg-primary-50 border border-primary-200/60 hover:bg-primary-100"
         aria-expanded={open}
         aria-controls={panelId}
@@ -238,25 +246,37 @@ export default function ShareButton({ toolSlug, toolName }: ShareButtonProps) {
           aria-label="Share options"
           className="absolute left-0 top-full mt-2 w-60 bg-white border border-neutral-200/80 rounded-xl shadow-lg p-1.5 z-20"
         >
-          <ul className="space-y-0.5">
-            {items.map((item) => (
-              <li key={item.platform}>
-                <button
-                  type="button"
-                  onClick={() => (item.platform === 'copy' ? handleCopyLink() : handleShare(item.platform))}
-                  className={`flex items-center gap-3 w-full px-3 py-2.5 text-sm rounded-lg transition-colors duration-150 ${
-                    item.platform === 'copy' && copyState === 'copied'
-                      ? 'text-primary-700 bg-primary-50'
-                      : 'text-neutral-700 hover:bg-primary-50 hover:text-primary-600'
-                  }`}
-                >
-                  {item.icon}
-                  {item.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-          {copyState === 'failed' && (
+          {blocked ? (
+            <p className="px-3 py-2.5 text-sm leading-relaxed text-neutral-700" data-share-blocked>
+              Your result is hidden until you re-enter the figures that did not carry over, so there is nothing to share yet.
+            </p>
+          ) : (
+            <ul className="space-y-0.5">
+              {items.map((item) => (
+                <li key={item.platform}>
+                  <button
+                    type="button"
+                    onClick={() => (item.platform === 'copy' ? handleCopyLink() : handleShare(item.platform))}
+                    aria-describedby={item.platform === 'copy' && carriesFigures ? noticeId : undefined}
+                    className={`flex items-center gap-3 w-full px-3 py-2.5 text-sm rounded-lg transition-colors duration-150 ${
+                      item.platform === 'copy' && copyState === 'copied'
+                        ? 'text-primary-700 bg-primary-50'
+                        : 'text-neutral-700 hover:bg-primary-50 hover:text-primary-600'
+                    }`}
+                  >
+                    {item.icon}
+                    {item.label}
+                  </button>
+                  {item.platform === 'copy' && carriesFigures && (
+                    <p id={noticeId} className="px-3 pb-2 text-xs leading-relaxed text-neutral-700" data-share-notice>
+                      {SHARE_LINK_NOTICE}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {!blocked && copyState === 'failed' && (
             <div className="mt-1.5 border-t border-neutral-200/80 px-1.5 pt-2 pb-1">
               <label htmlFor={`${panelId}-url`} className="block text-xs text-neutral-700 mb-1">
                 Copy failed. Copy this link instead (Ctrl+C, or long-press on a phone):
