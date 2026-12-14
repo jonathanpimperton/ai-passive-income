@@ -143,8 +143,9 @@ describe('fragment codec', () => {
     expect(parseStateFragment('#salary=41237&pension=0')).toEqual({
       pairs: [['salary', '41237'], ['pension', '0']],
       rest: [],
+      dropped: 0,
     });
-    expect(parseStateFragment('salary=1')).toEqual({ pairs: [['salary', '1']], rest: [] });
+    expect(parseStateFragment('salary=1')).toEqual({ pairs: [['salary', '1']], rest: [], dropped: 0 });
   });
 
   it('round-trips arbitrary keys and values, including reserved characters', () => {
@@ -161,29 +162,32 @@ describe('fragment codec', () => {
   });
 
   it('treats tokens without = as anchors and leaves anchor-only fragments with no pairs', () => {
-    expect(parseStateFragment('#faq')).toEqual({ pairs: [], rest: ['faq'] });
+    expect(parseStateFragment('#faq')).toEqual({ pairs: [], rest: ['faq'], dropped: 0 });
     expect(parseStateFragment('#results&salary=1&pension=0')).toEqual({
       pairs: [['salary', '1'], ['pension', '0']],
       rest: ['results'],
+      dropped: 0,
     });
-    expect(parseStateFragment('')).toEqual({ pairs: [], rest: [] });
-    expect(parseStateFragment('#')).toEqual({ pairs: [], rest: [] });
+    expect(parseStateFragment('')).toEqual({ pairs: [], rest: [], dropped: 0 });
+    expect(parseStateFragment('#')).toEqual({ pairs: [], rest: [], dropped: 0 });
   });
 
-  it('ignores text-fragment directives, empty keys and repeated keys (first wins)', () => {
-    expect(parseStateFragment('#:~:text=foo=bar').pairs).toEqual([]);
-    expect(parseStateFragment('#=5&salary=1').pairs).toEqual([['salary', '1']]);
-    expect(parseStateFragment('#salary=1&salary=2').pairs).toEqual([['salary', '1']]);
+  it('leaves text-fragment directives alone; counts empty keys and repeated keys (first wins) as dropped', () => {
+    expect(parseStateFragment('#:~:text=foo=bar')).toEqual({ pairs: [], rest: [':~:text=foo=bar'], dropped: 0 });
+    expect(parseStateFragment('#=5&salary=1')).toMatchObject({ pairs: [['salary', '1']], dropped: 1 });
+    expect(parseStateFragment('#salary=1&salary=2')).toMatchObject({ pairs: [['salary', '1']], dropped: 1 });
   });
 
-  it('keeps an undecodable value raw (so the strict decoders fail it) and drops an undecodable key', () => {
+  it('keeps an undecodable value raw (so the strict decoders fail it); an undecodable key is dropped but counted', () => {
     expect(parseStateFragment('#salary=%zz').pairs).toEqual([['salary', '%zz']]);
-    expect(parseStateFragment('#%zz=1&pension=0').pairs).toEqual([['pension', '0']]);
+    expect(parseStateFragment('#%zz=1&pension=0')).toMatchObject({ pairs: [['pension', '0']], dropped: 1 });
   });
 
-  it('caps the number of pairs', () => {
+  it('caps the number of pairs and counts the overflow as dropped', () => {
     const many = Array.from({ length: URL_STATE_MAX_PAIRS + 50 }, (_, i) => `k${i}=${i}`).join('&');
-    expect(parseStateFragment(`#${many}`).pairs).toHaveLength(URL_STATE_MAX_PAIRS);
+    const parsed = parseStateFragment(`#${many}`);
+    expect(parsed.pairs).toHaveLength(URL_STATE_MAX_PAIRS);
+    expect(parsed.dropped).toBe(50);
   });
 
   it('does not let __proto__ keys pollute anything', () => {
@@ -340,6 +344,25 @@ describe('arrival through the fragment (fallback path, no head boot)', () => {
     expect(browser.location.hash).toBe('#faq');
     expect(browser.history.replaceCalls).toHaveLength(0);
     expect(getRestoreStatus().worst).toBe('none');
+  });
+
+  it('removes EVERY token containing = from the address, parsed or not, keeping plain anchors', () => {
+    for (const [hash, left] of [
+      ['#=41237', ''],
+      ['#%ZZ=41237', ''],
+      ['#faq&=41237', '#faq'],
+      ['#=41237&uk-salary=50000&%ZZ=1', ''],
+      ['#uk-salary=41237&uk-salary=99999', ''],
+      ['#results&%ZZ=41237&faq', '#results&faq'],
+      ['#:~:text=a&=41237', '#:~:text=a'],
+    ] as const) {
+      install(`${PAGE}${hash}`);
+      numberField('uk-bound', 0);
+      expect(browser.location.hash, hash).toBe(left);
+      expect(browser.location.href.includes('41237'), hash).toBe(false);
+      expect(browser.history.replaceCalls.length, hash).toBe(1);
+      expect(getRestoreStatus().blocked).toBe(false);
+    }
   });
 
   it('keeps an anchor that travels with state', () => {
@@ -571,6 +594,26 @@ describe('a link pasted into an open tool (hashchange)', () => {
     expect(browser.history.state).toEqual({ [URL_STATE_KEY]: { v: 1, p: [['uk-salary', '41237']] } });
   });
 
+  it('does not write pre-arrival values over the arrival between the navigation and the re-render', () => {
+    install(PAGE);
+    // A field whose state updates only on its next render: apply does NOT report the value yet
+    let rendered = 36000;
+    registerUrlField({
+      key: 'uk-salary',
+      decode: (raw) => decodeNumberDetailed(raw),
+      apply: () => {},
+      current: () => String(rendered),
+    });
+    reportUrlFieldValue('uk-salary', '36000');
+    browser.navigateHash('#uk-salary=41237');
+    // popstate -> arrival (state written into the new entry), then hashchange: it must not rewrite 36000
+    expect(browser.history.state).toEqual({ [URL_STATE_KEY]: { v: 1, p: [['uk-salary', '41237']] } });
+    expect(getShareableUrl()).toBe(`${PAGE}#uk-salary=41237`);
+    vi.advanceTimersByTime(STATE_WRITE_DEBOUNCE_MS * 2);
+    expect(browser.history.state).toEqual({ [URL_STATE_KEY]: { v: 1, p: [['uk-salary', '41237']] } });
+    rendered = 41237;
+  });
+
   it('carries the state into the new history entry when an anchor is clicked', () => {
     install(PAGE);
     const salary = numberField('uk-salary', 35000);
@@ -636,6 +679,42 @@ describe('state_transfer event', () => {
     numberField('uk-pension', 5, { max: 100 });
     vi.advanceTimersByTime(ARRIVAL_EVENT_DELAY_MS + 50);
     expect(gtag.mock.calls[0][2].outcome).toBe('adjusted');
+  });
+
+  it('counts a link key no field binds as failed, even when every bound field restored', () => {
+    const gtag = arrive('#uk-salary=41237&uk-bonus=9');
+    numberField('uk-salary', 35000);
+    expect(getRestoreStatus().worst).toBe('restored');
+    expect(getUnusedStateKeys()).toEqual(['uk-bonus']);
+    vi.advanceTimersByTime(ARRIVAL_EVENT_DELAY_MS + 50);
+    expect(gtag.mock.calls[0][2].outcome).toBe('failed');
+  });
+
+  it('does not count a link key as unused once a field binds it (a tab opened within the quiet period)', () => {
+    const gtag = arrive('#uk-salary=41237&uk-extra=9');
+    numberField('uk-salary', 35000);
+    vi.advanceTimersByTime(ARRIVAL_EVENT_DELAY_MS - 50);
+    numberField('uk-extra', 0);
+    vi.advanceTimersByTime(ARRIVAL_EVENT_DELAY_MS + 50);
+    expect(getUnusedStateKeys()).toEqual([]);
+    expect(gtag.mock.calls[0][2].outcome).toBe('restored');
+  });
+
+  it('counts an unparseable token as failed, even when every parsed field restored', () => {
+    const gtag = arrive('#uk-salary=41237&=50000');
+    numberField('uk-salary', 35000);
+    expect(getRestoreStatus().worst).toBe('restored');
+    vi.advanceTimersByTime(ARRIVAL_EVENT_DELAY_MS + 50);
+    expect(gtag.mock.calls[0][2].outcome).toBe('failed');
+    expect(JSON.stringify(gtag.mock.calls)).not.toContain('50000');
+  });
+
+  it('reports failed for a link made only of malformed tokens once any field registers', () => {
+    const gtag = arrive('#%ZZ=41237');
+    numberField('uk-salary', 35000);
+    vi.advanceTimersByTime(ARRIVAL_EVENT_DELAY_MS + 50);
+    expect(gtag.mock.calls[0][2].outcome).toBe('failed');
+    expect(browser.location.hash).toBe('');
   });
 
   it('reports failed when fields registered but none of the link keys matched', () => {

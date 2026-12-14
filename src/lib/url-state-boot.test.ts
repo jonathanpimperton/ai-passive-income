@@ -60,6 +60,15 @@ const CORPUS = [
   '#a=1#b=2',
   '#debts=%5B%7B%22name%22%3A%22Card%22%7D%5D',
   '#name=caf%C3%A9',
+  '#=41237',
+  '#%ZZ=41237',
+  '#faq&=41237',
+  '#=41237&uk-salary=50000&%ZZ=1',
+  '#uk-salary=41237&uk-salary=99999',
+  '#results&%ZZ=41237&faq',
+  '#:~:text=a&=41237',
+  '#==',
+  '#=',
   `#${Array.from({ length: 260 }, (_, i) => `k${i}=${i}`).join('&')}`,
 ];
 
@@ -83,6 +92,32 @@ describe('head boot', () => {
     expect(b.location.hash).toBe('');
     expect(b.history.state).toEqual({ [URL_STATE_KEY]: { v: 1, p: [['uk-salary', '41237'], ['uk-pension', '0']] } });
     expect(b.window.calcrunStateArrived).toBe(true);
+  });
+
+  it('removes EVERY token containing = from the address, parsed or not, and counts what it could not parse', () => {
+    for (const [hash, left, dropped] of [
+      ['#=41237', '', 1],
+      ['#%ZZ=41237', '', 1],
+      ['#faq&=41237', '#faq', 1],
+      ['#=41237&uk-salary=50000&%ZZ=1', '', 2],
+      ['#uk-salary=41237&uk-salary=99999', '', 1],
+      ['#results&%ZZ=41237&faq', '#results&faq', 1],
+    ] as const) {
+      const b = createFakeBrowser(`${PAGE}${hash}`);
+      runBoot(b);
+      expect(b.location.hash, hash).toBe(left);
+      expect(b.location.href.includes('41237'), hash).toBe(false);
+      expect(b.window.calcrunStateArrived, hash).toBe(true);
+      const entry = (b.history.state as Record<string, { d?: number }>)[URL_STATE_KEY];
+      expect(entry.d, hash).toBe(dropped);
+    }
+  });
+
+  it('leaves text-fragment directives alone', () => {
+    const b = createFakeBrowser(`${PAGE}#:~:text=a=b`);
+    runBoot(b);
+    expect(b.location.hash).toBe('#:~:text=a=b');
+    expect(b.history.replaceCalls).toHaveLength(0);
   });
 
   it('does nothing at all for anchors and for pages without a fragment', () => {

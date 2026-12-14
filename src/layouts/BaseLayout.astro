@@ -99,8 +99,11 @@ const usesMono = /\btabular-nums\b|\bfont-mono\b/.test(bodyHtml);
  *   page follows later OS changes while there is no stored choice (HO-8)
  * - URL state: calculator state carried in the fragment (`#key=value&...`) is
  *   moved into history.state and removed from the address here, BEFORE the
- *   consent script below can load gtag.js, so Google Analytics never sees it
- *   (plan W3-STATE / W3-GA-URL; see src/lib/url-state-boot.ts)
+ *   consent script below can load gtag.js, so the address analytics reads is
+ *   clean (plan W3-STATE / W3-GA-URL; see src/lib/url-state-boot.ts). The
+ *   browser still keeps the original arrival URL in the navigation timing
+ *   entry (`performance.getEntriesByType('navigation')[0].name`), which no
+ *   script can clear.
  */
 const BOOT_JS = SAFE_STORAGE_INLINE_JS + REGION_INLINE_JS + THEME_INLINE_JS + URL_STATE_INLINE_JS;
 
@@ -121,9 +124,9 @@ const BOOT_JS = SAFE_STORAGE_INLINE_JS + REGION_INLINE_JS + THEME_INLINE_JS + UR
  * - page_location and page_referrer are set explicitly to origin + path plus
  *   only the utm_* query params (c.clean): no fragment, no other query, so
  *   figures in an address (W3-STATE keeps them in history.state) or a
- *   referrer never reach GA4. Calculator state is removed from the address by
- *   the boot script before this runs, so a history-based page view cannot
- *   read it either.
+ *   referrer are not sent to GA4. Calculator state is removed from the address
+ *   by the boot script before this runs, so a history-based page view reads a
+ *   clean address. (Side effect: gclid / srsltid are not reported.)
  * window.calcrunConsent is the single API the cookie banner and the footer's
  * "Cookie settings" button use. It runs at the end of <head> so the async GA
  * request never competes with render-critical CSS and fonts.

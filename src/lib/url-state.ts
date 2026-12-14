@@ -26,10 +26,15 @@
  *   query string is NEVER written or read for state.
  * - Arrival: src/lib/url-state-boot.ts runs in the head, before Google
  *   Analytics can load. It moves the pairs into `history.state` and removes
- *   them from the address with `history.replaceState` (a section anchor stays;
- *   a fragment with no `key=value` pair is an anchor and is left alone). The
- *   functions here do the same if that boot is absent (the fallback path), and
- *   re-run it on `popstate` / `hashchange` (a link pasted into an open tool).
+ *   every `key=value` token from the address with `history.replaceState`, parsed
+ *   or not (a section anchor stays; a fragment with no `=` token is an anchor
+ *   and is left alone). The functions here do the same if that boot is absent
+ *   (the fallback path), and re-run it on `popstate` / `hashchange` (a link
+ *   pasted into an open tool).
+ * - Limit: the browser keeps the original navigation URL, fragment included, in
+ *   `performance.getEntriesByType('navigation')[0].name`, and no script can
+ *   clear it. What is clean after arrival is `location`, `document.URL`,
+ *   `document.referrer` and what analytics and history listeners read from them.
  * - `history.state` survives reload and Back/Forward in that tab and nowhere
  *   else. Nothing is written to localStorage or sessionStorage, so there is no
  *   "last salary" for the next visitor on a shared computer.
@@ -53,7 +58,9 @@
  * - While a field is unresolved (failed or adjusted) its ORIGINAL value stays in
  *   history.state and in Share links, so reload and Share stay faithful.
  * - One GA4 event, `state_transfer` (src/lib/state-events.ts), carries the tool
- *   slug and the worst outcome. Never values.
+ *   slug and the worst outcome. Never values. A figure that did not carry over
+ *   counts as `failed` even when every bound field restored: a link key no field
+ *   binds (getUnusedStateKeys()), or a token that could not be parsed at all.
  *
  * Other rules
  * - Reads happen once per key, straight after hydration (layout effect, before
@@ -200,8 +207,14 @@ const exact = <T,>(value: T | null): DecodedParam<T> => (value === null ? { stat
 export interface StateFragment {
   /** `key=value` pairs, percent-decoded, first occurrence of a key wins. */
   pairs: Array<[string, string]>;
-  /** Anchor tokens (no `=`), in order. */
+  /** Anchor tokens (no `=`) and text-fragment directives, in order. */
   rest: string[];
+  /**
+   * `=` tokens that did not become a pair (empty or undecodable key, repeated
+   * key, past the pair cap). They still leave the address; the count is kept so
+   * the arrival can be reported as failed.
+   */
+  dropped: number;
 }
 
 function tryDecode(s: string): string | null {
@@ -213,16 +226,20 @@ function tryDecode(s: string): string | null {
 }
 
 /**
- * Split a location hash into state pairs and anchor tokens. A token with `=`
- * and a non-empty key is a pair; a token without `=` (or a `:~:` text-fragment
- * directive) is an anchor; a token with an empty key is dropped. An
- * undecodable value is kept raw so the strict decoders report it as failed.
+ * Split a location hash into state pairs and anchor tokens. A token with `=` is
+ * state, parsed or not, and leaves the address either way (a malformed token
+ * such as `=41237` must not keep its figure there). It becomes a pair when its
+ * key is non-empty, decodes and has not been seen; otherwise it is counted in
+ * `dropped`. A token without `=`, or a `:~:` text-fragment directive, is an
+ * anchor and stays. An undecodable value is kept raw so the strict decoders
+ * report the field as failed.
  */
 export function parseStateFragment(hash: string): StateFragment {
   const body = hash.startsWith('#') ? hash.slice(1) : hash;
   const pairs: Array<[string, string]> = [];
   const rest: string[] = [];
-  if (body === '') return { pairs, rest };
+  let dropped = 0;
+  if (body === '') return { pairs, rest, dropped };
   const seen = new Set<string>();
   for (const token of body.split('&')) {
     const eq = token.indexOf('=');
@@ -230,15 +247,22 @@ export function parseStateFragment(hash: string): StateFragment {
       rest.push(token);
       continue;
     }
-    if (eq === 0) continue;
+    if (eq === 0) {
+      dropped++;
+      continue;
+    }
     const key = tryDecode(token.slice(0, eq));
-    if (key === null || seen.has(key)) continue;
+    if (key === null || seen.has(key)) {
+      dropped++;
+      continue;
+    }
     seen.add(key);
     const rawValue = token.slice(eq + 1);
     const value = tryDecode(rawValue) ?? rawValue;
     if (pairs.length < URL_STATE_MAX_PAIRS) pairs.push([key, value]);
+    else dropped++;
   }
-  return { pairs, rest };
+  return { pairs, rest, dropped };
 }
 
 /** `k=v&k2=v2` (no leading `#`), keys and values percent-encoded. Keys must be non-empty. */
@@ -302,7 +326,7 @@ interface StateWindow extends Window {
   /** Set by the head boot (or the fallback) when this page life consumed a state fragment. */
   calcrunStateArrived?: boolean;
   /** In-memory copy of the state when history.replaceState was refused. */
-  calcrunStateIn?: { v: number; p: unknown };
+  calcrunStateIn?: { v: number; p: unknown; d?: unknown };
 }
 
 function stateWindow(): StateWindow | null {
@@ -313,46 +337,54 @@ function isPlainObject(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x);
 }
 
-/** `{ v: 1, p: [[key, value], ...] }` from untrusted storage, or null. */
-function coerceStash(x: unknown): Array<[string, string]> | null {
+interface Stash {
+  pairs: Array<[string, string]>;
+  /** `=` tokens the arrival could not turn into a pair. */
+  dropped: number;
+}
+
+/** `{ v: 1, p: [[key, value], ...], d?: dropped }` from untrusted storage, or null. */
+function coerceStash(x: unknown): Stash | null {
   if (!isPlainObject(x) || x.v !== 1 || !Array.isArray(x.p)) return null;
-  const out: Array<[string, string]> = [];
+  const pairs: Array<[string, string]> = [];
   const seen = new Set<string>();
   for (const item of x.p) {
     if (!Array.isArray(item) || item.length !== 2) continue;
     const [k, v] = item;
     if (typeof k !== 'string' || typeof v !== 'string' || k === '' || seen.has(k)) continue;
     seen.add(k);
-    if (out.length < URL_STATE_MAX_PAIRS) out.push([k, v]);
+    if (pairs.length < URL_STATE_MAX_PAIRS) pairs.push([k, v]);
   }
-  return out;
+  const d = x.d;
+  return { pairs, dropped: typeof d === 'number' && Number.isInteger(d) && d > 0 ? d : 0 };
 }
 
 /** The state of the current history entry (or the in-memory fallback). */
-function readStashPairs(w: StateWindow): Array<[string, string]> {
+function readStash(w: StateWindow): Stash {
   const mem = coerceStash(w.calcrunStateIn);
   if (mem) return mem;
   const st = w.history.state;
-  return (isPlainObject(st) ? coerceStash(st[URL_STATE_KEY]) : null) ?? [];
+  return (isPlainObject(st) ? coerceStash(st[URL_STATE_KEY]) : null) ?? { pairs: [], dropped: 0 };
 }
 
 /**
  * Fallback for the head boot: move a state fragment into history.state and
  * strip it from the address. Same rules as URL_STATE_INLINE_JS. Returns true
- * when the hash carried at least one state pair.
+ * when the hash carried at least one `=` token (state, parsed or not).
  */
 function ingestLocationFragment(w: StateWindow): boolean {
-  const { pairs, rest } = parseStateFragment(w.location.hash);
-  if (pairs.length === 0) return false;
+  const { pairs, rest, dropped } = parseStateFragment(w.location.hash);
+  if (pairs.length === 0 && dropped === 0) return false;
   const st = w.history.state;
   const next: Record<string, unknown> = isPlainObject(st) ? { ...st } : {};
-  next[URL_STATE_KEY] = { v: 1, p: pairs };
+  const entry = dropped > 0 ? { v: 1, p: pairs, d: dropped } : { v: 1, p: pairs };
+  next[URL_STATE_KEY] = entry;
   w.calcrunStateArrived = true;
   try {
     w.history.replaceState(next, '', w.location.pathname + w.location.search + (rest.length ? `#${rest.join('&')}` : ''));
   } catch {
     // replaceState refused (sandboxed frame): keep the state in memory for this page life
-    w.calcrunStateIn = { v: 1, p: pairs };
+    w.calcrunStateIn = entry;
     persisted = false;
   }
   return true;
@@ -404,12 +436,21 @@ export interface RestoreStatusSnapshot {
 export const STATE_WRITE_DEBOUNCE_MS = 300;
 /** Quiet time after the last registration or restore before the arrival event is sent. */
 export const ARRIVAL_EVENT_DELAY_MS = 400;
+/** A hashchange this soon after an arrival is the tail of the same navigation. */
+const ARRIVAL_HASHCHANGE_WINDOW_MS = 1000;
 
 let initialised = false;
 let persisted = true;
 let arrivalPending = false;
 let toolSlug: string | undefined;
 let stash = new Map<string, string>();
+/** The arrival's `=` tokens that could not become a pair, and the keys it carried. */
+let arrivalDropped = 0;
+let arrivalKeys = new Set<string>();
+/** Worst outcome recorded since the current arrival began. */
+let arrivalWorst: 'none' | RestoreStatus = 'none';
+/** When the last arrival was handled; the hashchange that follows a fragment navigation's popstate must not overwrite it. */
+let arrivalHandledAt = 0;
 let lastWritten = '';
 const owned = new Map<string, string>();
 const registrations = new Map<string, UrlFieldRegistration[]>();
@@ -548,15 +589,24 @@ function scheduleArrivalEvent(): void {
     const w = stateWindow();
     if (!w || !arrivalPending) return;
     arrivalPending = false;
-    // Fields registered but none of the link's keys matched: that arrival carried nothing usable
-    const worst = worstOf(outcomes.values());
-    const outcome: StateTransferOutcome = worst === 'none' ? 'failed' : worst;
+    // A figure that did not carry over is a failed transfer even when every bound field restored:
+    // a link key no field binds, or a token that could not be parsed at all.
+    const lost = unusedArrivalKeys().length > 0 || arrivalDropped > 0 || arrivalWorst === 'none';
+    const outcome: StateTransferOutcome = lost ? 'failed' : arrivalWorst;
     trackStateTransfer(toolSlug ?? slugFromPath(w), outcome);
   }, ARRIVAL_EVENT_DELAY_MS);
 }
 
+/** Link keys from the current arrival that no field has bound (yet). */
+function unusedArrivalKeys(): string[] {
+  return Array.from(arrivalKeys).filter((k) => !consumed.has(k));
+}
+
 function setOutcome(outcome: RestoreOutcome): void {
   outcomes.set(outcome.key, outcome);
+  if (arrivalPending && WORST_ORDER[outcome.status] > (arrivalWorst === 'none' ? -1 : WORST_ORDER[arrivalWorst])) {
+    arrivalWorst = outcome.status;
+  }
   publish();
 }
 
@@ -572,6 +622,9 @@ function restoreField(reg: UrlFieldRegistration): void {
     setOutcome({ key, label, status: 'failed' });
   } else {
     reg.apply(decoded.value);
+    // The field's own state updates on the next render; until then the restored value is the owned one
+    // (an anchor-click write or a Share between the two must not see the pre-restore value).
+    if (decoded.status === 'restored') owned.set(key, raw);
     setOutcome(
       decoded.status === 'adjusted'
         ? { key, label, status: 'adjusted', original: decoded.original, adjusted: decoded.adjusted }
@@ -582,9 +635,14 @@ function restoreField(reg: UrlFieldRegistration): void {
 
 /** A new arrival (hashchange, or the boot's event): re-read the state and re-apply it to every bound field. */
 function onArrival(w: StateWindow): void {
-  stash = new Map(readStashPairs(w));
+  const arrived = readStash(w);
+  stash = new Map(arrived.pairs);
   lastWritten = serialiseStateFragment(stash);
   arrivalPending = true;
+  arrivalDropped = arrived.dropped;
+  arrivalKeys = new Set(stash.keys());
+  arrivalWorst = 'none';
+  arrivalHandledAt = Date.now();
   consumed.clear();
   outcomes.clear();
   publish();
@@ -601,8 +659,14 @@ function onPopState(): void {
 function onHashChange(): void {
   const w = stateWindow();
   if (!w) return;
-  if (ingestLocationFragment(w)) onArrival(w);
-  else writeState(true); // an anchor click opened a new history entry: carry the state into it
+  if (ingestLocationFragment(w)) {
+    onArrival(w);
+    return;
+  }
+  // The popstate before this hashchange already handled an arrival (and wrote its state into the new
+  // entry); writing the owned values now would put the PRE-arrival values back until React re-renders.
+  if (Date.now() - arrivalHandledAt < ARRIVAL_HASHCHANGE_WINDOW_MS) return;
+  writeState(true); // an anchor click opened a new history entry: carry the state into it
 }
 
 function init(): void {
@@ -610,8 +674,13 @@ function init(): void {
   if (!w || initialised) return;
   initialised = true;
   if (ingestLocationFragment(w) || w.calcrunStateArrived === true) arrivalPending = true;
-  stash = new Map(readStashPairs(w));
+  const arrived = readStash(w);
+  stash = new Map(arrived.pairs);
   lastWritten = serialiseStateFragment(stash);
+  if (arrivalPending) {
+    arrivalDropped = arrived.dropped;
+    arrivalKeys = new Set(stash.keys());
+  }
   w.addEventListener('pagehide', flushUrlState);
   w.addEventListener('popstate', onPopState);
   w.addEventListener('hashchange', onHashChange);
@@ -687,9 +756,13 @@ export function hasRestoreOutcome(key: string): boolean {
   return outcomes.has(key);
 }
 
-/** Keys in the arrival state that no bound field owns (diagnostics; not shown to visitors). */
+/**
+ * Keys in the arrival state that no field has bound (diagnostics; not shown to
+ * visitors). A link key nobody binds means a figure did not carry over, so the
+ * arrival event counts it as `failed`; W3-CTA tests assert this is empty.
+ */
 export function getUnusedStateKeys(): string[] {
-  return Array.from(stash.keys()).filter((k) => !registrations.has(k) && !owned.has(k));
+  return Array.from(stash.keys()).filter((k) => !consumed.has(k));
 }
 
 /**
@@ -716,6 +789,10 @@ export function resetUrlStateForTests(): void {
   initialised = false;
   persisted = true;
   arrivalPending = false;
+  arrivalDropped = 0;
+  arrivalKeys = new Set();
+  arrivalWorst = 'none';
+  arrivalHandledAt = 0;
   toolSlug = undefined;
   stash = new Map();
   lastWritten = '';
