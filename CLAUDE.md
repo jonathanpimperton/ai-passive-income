@@ -567,8 +567,11 @@ When starting a new session on this project:
        W3-CTA's scope was widened.
      - LIVE (14 Dec): batch 1 (Scottish Budget row + Decision B rollover + docs, `d868878`) and
        Decision G (workers.dev and preview URLs off, `f62ed7c`). Both verified live.
-     - Batch 2 (w3-small, w3-intro, w3-state) is merged locally and reviewed; its gate is running, then
-       the owner's push OK. w3-nav-labels is in review.
+     - Batch 2 (w3-small, w3-intro, w3-state) is merged locally and post-merge approved, but NOT pushed:
+       its gate on `711f3a5` was red on `engine.spec.ts:150` only (a pre-existing DecisionEngine race;
+       1/3 alone). The fix is on `nov26/w3-nav-labels` (review: approve so far, S3 follow-ups, clean
+       trial merge). Next: fix the S3s, merge w3-nav-labels, run one gate, push. The owner pre-approved
+       pushing both once checks pass. Resume at the plan's Section 0 top block ("SESSION 9 WRAP").
      - **Homepage intro (true once w3-intro is pushed):** opt-in. There is no autoplay, and
        `calcrun.introSeen` is removed (the 3 Jul "plays ONCE per browsing session" text below is history).
        The control is "Watch the story", and GA4 `story_start` replaces `story_replay`.
