@@ -591,8 +591,9 @@ function scheduleArrivalEvent(): void {
     arrivalPending = false;
     // A figure that did not carry over is a failed transfer even when every bound field restored:
     // a link key no field binds, or a token that could not be parsed at all.
-    const lost = unusedArrivalKeys().length > 0 || arrivalDropped > 0 || arrivalWorst === 'none';
-    const outcome: StateTransferOutcome = lost ? 'failed' : arrivalWorst;
+    const worst = arrivalWorst;
+    const outcome: StateTransferOutcome =
+      unusedArrivalKeys().length > 0 || arrivalDropped > 0 || worst === 'none' ? 'failed' : worst;
     trackStateTransfer(toolSlug ?? slugFromPath(w), outcome);
   }, ARRIVAL_EVENT_DELAY_MS);
 }
