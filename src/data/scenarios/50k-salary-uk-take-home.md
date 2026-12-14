@@ -13,12 +13,12 @@ inputs:
   Tax Year: "{{ taxYear('uk') }}"
 resultSummary: "{{ ukTakeHome(50000) | gbp }} a year, {{ ukTakeHome(50000) / 12 | gbp }} a month"
 datePublished: "2026-03-05"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## You take home {{ ukTakeHome(50000) | gbp }} a year — {{ ukTakeHome(50000) / 12 | gbp }} a month
+## Where the {{ 50000 - ukTakeHome(50000) | gbp }} goes
 
-**On a £50,000 salary with the standard 1257L tax code, you keep {{ ukTakeHome(50000) | gbp }} a year, which is {{ ukTakeHome(50000) / 12 | gbp }} a month or {{ ukPay(50000).weekly | gbp }} a week, after income tax and National Insurance ({{ taxYear('uk') }}).** Your effective tax rate is {{ ukPay(50000).taxRate | pct(2) }}. This is the same figure as the £50,000 row of the [UK take-home pay table](/scenarios/uk-take-home-pay/#50k), which lists every salary from £20,000 to £150,000 on the same basis.
+**On a £50,000 salary with the standard 1257L tax code, HMRC takes {{ ukIncomeTax(50000) | gbp }} in income tax and {{ ukNi(50000) | gbp }} in National Insurance ({{ taxYear('uk') }}), and you keep {{ ukPay(50000).weekly | gbp }} a week.** Your effective tax rate is {{ ukPay(50000).taxRate | pct(2) }}. This is the same figure as the £50,000 row of the [UK take-home pay table](/scenarios/uk-take-home-pay/#50k), which lists every salary from £20,000 to £150,000 on the same basis.
 
 ## How the deductions break down
 
@@ -69,7 +69,7 @@ The full set of rows is in the [UK take-home pay table](/scenarios/uk-take-home-
 
 ## What could change your take-home
 
-- **Pension contributions:** Contributing 5% ({{ 50000 * 5 / 100 | gbp }} a year) through salary sacrifice is particularly efficient at this salary — it keeps more income below the higher rate threshold if your salary creeps above {{ ukFact('higherRateThreshold') | gbp }}.
+- **Pension contributions:** Contributing 5% ({{ 50000 * 5 / 100 | gbp }} a year) through salary sacrifice is particularly efficient at this salary — it keeps more income below the higher rate threshold if your salary creeps above {{ ukFact('higherRateThreshold') | gbp }}. Check what your percentage applies to: auto-enrolment minimums are worked out on "qualifying earnings" (pay between {{ ukFact('qualifyingEarningsLower') | gbp }} and {{ ukFact('qualifyingEarningsUpper') | gbp }}), so 5% of this salary is {{ (50000 - ukFact('qualifyingEarningsLower')) * 5 / 100 | gbp }} on that basis, not {{ 50000 * 5 / 100 | gbp }}, unless your scheme counts full pay ([GOV.UK](https://www.gov.uk/workplace-pensions/what-you-your-employer-and-the-government-pay)).
 - **Student loan Plan 2:** Repayments are {{ ukFact('studentLoanRate') | pct }} of earnings above {{ ukFact('plan2Threshold') | gbp }}. On £50,000, that is {{ ukStudentLoan(50000, plan=plan2) | gbp }} a year ({{ ukStudentLoan(50000, plan=plan2) / 12 | gbp }} a month).
 - **Bonus or overtime:** Any additional earnings above {{ ukFact('higherRateThreshold') | gbp }} will be taxed at {{ ukMarginalRate(60000) | pct }} combined ({{ ukFact('higherRate') | pct }} tax + {{ ukFact('niUpperRate') | pct }} NI), which is a noticeable jump from the {{ ukMarginalRate(50000) | pct }} rate on your base salary.
 

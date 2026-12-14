@@ -16,12 +16,12 @@ affiliateContext: "Open a retirement account"
 affiliatePrograms:
   - "Betterment"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## You need {{ savingsMonthly(1000000, 0, 7, 420) | usd }} a month, and the earlier you start, the less it costs
+## Waiting until 40 raises the monthly cost to {{ savingsMonthly(1000000, 0, 7, 300) | usd }}
 
-**Starting at age 30 with nothing saved, investing {{ savingsMonthly(1000000, 0, 7, 420) | usd }} a month at a 7% average annual return (compounded monthly) gets you to $1 million by age 65.** That is about {{ savingsMonthly(1000000, 0, 7, 420) * 12 | usd }} a year, a manageable amount for many working professionals. Wait until 40, and the required monthly amount is about {{ savingsMonthly(1000000, 0, 7, 300) / savingsMonthly(1000000, 0, 7, 420) | num(1) }} times as much.
+**Starting at age 30 with nothing saved, reaching $1 million by age 65 at a 7% average annual return (compounded monthly) takes about {{ savingsMonthly(1000000, 0, 7, 420) * 12 | usd }} a year, a manageable amount for many working professionals.** Wait until 40, and the required monthly amount is about {{ savingsMonthly(1000000, 0, 7, 300) / savingsMonthly(1000000, 0, 7, 420) | num(1) }} times as much.
 
 ## The math: 35 years of compound growth
 

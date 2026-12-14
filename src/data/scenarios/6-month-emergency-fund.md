@@ -13,12 +13,12 @@ affiliateContext: "Earn more on your savings"
 affiliatePrograms:
   - "SoFi"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## You need {{ 4500 * 6 | usd }} for a 6-month emergency fund
+## What a 6-month fund covers
 
-**At $4,500 per month in essential expenses, a 6-month emergency fund requires {{ 4500 * 6 | usd }}.** This covers rent or mortgage, utilities, food, insurance, transportation, and minimum debt payments for half a year without any income. The same fund for 3 months is {{ 4500 * 3 | usd }}, and for 12 months {{ 4500 * 12 | usd }}.
+**At $4,500 per month in essential expenses, a 6-month emergency fund covers rent or mortgage, utilities, food, insurance, transportation, and minimum debt payments for half a year without any income.** The same fund for 3 months is {{ 4500 * 3 | usd }}, and for 12 months {{ 4500 * 12 | usd }}.
 
 ## Why 6 months is the standard recommendation
 

@@ -14,12 +14,12 @@ affiliateContext: "Consolidate your debt at a lower rate"
 affiliatePrograms:
   - "SoFi"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## {{ loanPayoff(50000, 5.5, 600).months | months }} at $600/month, with {{ loanPayoff(50000, 5.5, 600).interest | usd }} in interest
+## Interest adds {{ loanPayoff(50000, 5.5, 600).interest / 50000 * 100 | pct }} to the balance
 
-**Paying $600 a month on $50,000 of student loans at 5.5% interest takes {{ loanPayoff(50000, 5.5, 600).months | months }} ({{ loanPayoff(50000, 5.5, 600).months | int }} months) to pay off.** Total interest is {{ loanPayoff(50000, 5.5, 600).interest | usd }}, bringing the total cost to {{ loanPayoff(50000, 5.5, 600).totalPaid | usd }}. At 5.5%, student loan interest is much more manageable than credit card debt; the challenge is the large balance and the long timeline.
+**Paying $600 a month on $50,000 of student loans at 5.5% interest takes {{ loanPayoff(50000, 5.5, 600).months | int }} payments and costs {{ loanPayoff(50000, 5.5, 600).totalPaid | usd }} in total.** At 5.5%, student loan interest is much more manageable than credit card debt; the challenge is the large balance and the long timeline.
 
 ## Standard repayment comparison
 

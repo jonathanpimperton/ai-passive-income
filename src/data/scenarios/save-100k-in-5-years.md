@@ -15,12 +15,12 @@ affiliateContext: "Earn more on your savings"
 affiliatePrograms:
   - "SoFi"
 datePublished: "2026-03-02"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## You need {{ savingsMonthly(100000, 5000, 5, 60) | usd }} per month
+## A 5% return is worth {{ (savingsMonthly(100000, 5000, 0, 60) - savingsMonthly(100000, 5000, 5, 60)) * 60 | usd }} over the five years
 
-**With $5,000 already saved and an assumed 5% annual return, you need to save approximately {{ savingsMonthly(100000, 5000, 5, 60) | usd }} per month to reach $100,000 in 5 years.** Without any investment returns, the same goal requires {{ savingsMonthly(100000, 5000, 0, 60) | usd }} per month. A 5% return saves you {{ savingsMonthly(100000, 5000, 0, 60) - savingsMonthly(100000, 5000, 5, 60) | usd }} every month, or {{ (savingsMonthly(100000, 5000, 0, 60) - savingsMonthly(100000, 5000, 5, 60)) * 60 | usd }} over the full five years.
+**With $5,000 already saved and an assumed 5% annual return, reaching $100,000 in 5 years takes {{ 5 * 12 | int }} monthly contributions.** Without any investment returns, the same goal requires {{ savingsMonthly(100000, 5000, 0, 60) | usd }} per month, so a 5% return saves you {{ savingsMonthly(100000, 5000, 0, 60) - savingsMonthly(100000, 5000, 5, 60) | usd }} every month.
 
 ## From $5,000 to $100,000: the year-by-year path
 

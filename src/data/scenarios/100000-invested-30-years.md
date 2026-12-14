@@ -16,12 +16,12 @@ affiliatePrograms:
   - "Betterment"
   - "InvestEngine"
 datePublished: "2026-03-05"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## $100,000 grows to {{ compoundFV(100000, 0, 7, 30) | usd }} without adding a dollar
+## Interest is {{ compoundEarned(100000, 0, 7, 30) / compoundFV(100000, 0, 7, 30) * 100 | pct }} of the final balance
 
-**$100,000 invested at 7% annual interest compounded monthly grows to approximately {{ compoundFV(100000, 0, 7, 30) | usd }} after 30 years.** You earn {{ compoundEarned(100000, 0, 7, 30) | usd }} in interest on a single deposit, which is {{ compoundEarned(100000, 0, 7, 30) / 100000 | num(1) }} times your original investment.
+**$100,000 invested at 7% annual interest, compounded monthly, earns {{ compoundEarned(100000, 0, 7, 30) | usd }} in interest over 30 years without adding a dollar.** That is {{ compoundEarned(100000, 0, 7, 30) / 100000 | num(1) }} times your original investment, all from a single deposit.
 
 ## Three decades of compounding in action
 

@@ -11,12 +11,12 @@ inputs:
   Time Period: "5 years"
 resultSummary: "{{ inflationAdjust(100, 5, 5) | gbp }}/week after 5 years at 5% food inflation"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## Your £100 weekly shop becomes {{ inflationAdjust(100, 5, 5) | gbp }} in just 5 years
+## Over a decade, the same shop costs {{ inflationAdjust(100, 5, 10) | gbp }}
 
-**At 5% annual food price inflation, a £100 weekly grocery shop rises to {{ inflationAdjust(100, 5, 5) | gbp }} after five years.** That is an extra {{ (inflationAdjust(100, 5, 5) - 100) * 52 | gbp }} per year on groceries alone — money that has to come from somewhere in your budget. Over a decade, the same shop costs {{ inflationAdjust(100, 5, 10) | gbp }}.
+**At 5% annual food price inflation, a £100 weekly grocery shop costs an extra {{ (inflationAdjust(100, 5, 5) - 100) * 52 | gbp }} per year after five years — money that has to come from somewhere in your budget.**
 
 ## UK food inflation in context
 

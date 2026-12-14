@@ -15,12 +15,12 @@ affiliatePrograms:
   - "Betterment"
   - "InvestEngine"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## $10,000 becomes {{ compoundFV(10000, 0, 10, 10, compounding=annually) | usd }} at the historical average
+## The same result before and after inflation
 
-**The S&P 500 returned about 10.0% a year on average (nominal, dividends included) from 1928 to 2025.** At 10% a year, compounded annually, $10,000 invested in a broad US stock index grows to {{ compoundFV(10000, 0, 10, 10, compounding=annually) | usd }} over 10 years. After adjusting for inflation at an assumed 3% a year, the real return is about {{ ((1 + 10 / 100) / (1 + 3 / 100) - 1) * 100 | pct1 }} and the same result is worth {{ inflationAdjust(compoundFV(10000, 0, 10, 10, compounding=annually), 3, 10, mode=value) | usd }} in today's purchasing power. (US consumer prices actually rose about {{ cpiAdjust(100, 1928, 2025).averageAnnual | pct1 }} a year over 1928 to 2025 by the BLS index.)
+**The S&P 500 returned about 10.0% a year on average (nominal, dividends included) from 1928 to 2025.** Compounded annually at 10% for 10 years, a $10,000 investment in a broad US stock index gives the result above. After adjusting for inflation at an assumed 3% a year, the real return is about {{ ((1 + 10 / 100) / (1 + 3 / 100) - 1) * 100 | pct1 }} and the same result is worth {{ inflationAdjust(compoundFV(10000, 0, 10, 10, compounding=annually), 3, 10, mode=value) | usd }} in today's purchasing power. (US consumer prices actually rose about {{ cpiAdjust(100, 1928, 2025).averageAnnual | pct1 }} a year over 1928 to 2025 by the BLS index.)
 
 ## Not every decade delivers 10%
 

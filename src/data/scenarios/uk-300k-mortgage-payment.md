@@ -11,12 +11,12 @@ inputs:
   Loan Term: "25 years"
 resultSummary: "{{ loanPayment(300000, 5.5, 25) | gbp }} a month ({{ loanTotalInterest(300000, 5.5, 25) | gbp }} total interest)"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## Your monthly payment is {{ loanPayment(300000, 5.5, 25) | gbp }} — and you pay {{ loanTotalInterest(300000, 5.5, 25) | gbp }} in interest
+## You repay {{ 300000 + loanTotalInterest(300000, 5.5, 25) | gbp }} over 25 years
 
-**A £300,000 repayment mortgage at 5.5% over 25 years costs {{ loanPayment(300000, 5.5, 25) | gbp }} per month.** Over the full term, you will pay {{ 300000 + loanTotalInterest(300000, 5.5, 25) | gbp }} in total. The {{ loanTotalInterest(300000, 5.5, 25) | gbp }} in interest is {{ loanTotalInterest(300000, 5.5, 25) / 300000 * 100 | pct }} of the original loan amount.
+**On a £300,000 repayment mortgage at 5.5% over 25 years, the interest comes to {{ loanTotalInterest(300000, 5.5, 25) / 300000 * 100 | pct }} of the original loan amount.**
 
 5.5% is an illustration, not a quote. The Bank of England's average quoted rates for a 75% loan-to-value fix in October 2026 were {{ rate('uk2yr') | pct(2) }} for two years and {{ rate('uk5yr') | pct(2) }} for five ({{ rateSource('uk2yr') }}); Bank Rate then rose to {{ rate('boe') | pct(2) }} on 5 November, so offers today may be higher. At those averages the payment on £300,000 over 25 years is {{ loanPayment(300000, rate('uk2yr'), 25) | gbp }} (two-year fix) or {{ loanPayment(300000, rate('uk5yr'), 25) | gbp }} (five-year fix). Rates are a snapshot, not a forecast.
 

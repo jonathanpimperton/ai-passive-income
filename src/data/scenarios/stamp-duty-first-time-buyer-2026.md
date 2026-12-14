@@ -11,7 +11,7 @@ inputs:
   Region: "England / Northern Ireland"
 resultSummary: "{{ sdlt(425000, buyer=ftb) | gbp }} SDLT (vs {{ sdlt(425000) | gbp }} standard)"
 datePublished: "2026-07-07"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 faq:
   - question: "How much stamp duty does a first-time buyer pay in {{ taxYear('uk') }}?"
     answer: "Nothing on the first {{ ukFact('sdltFtbNilBand') | gbp }}, then 5% on the portion between {{ ukFact('sdltFtbNilBand') | gbp }} and {{ ukFact('sdltFtbCap') | gbp }} — but only if the property costs {{ ukFact('sdltFtbCap') | gbp }} or less. At £300,000 the bill is {{ sdlt(300000, buyer=ftb) | gbp }}, at £425,000 it is {{ sdlt(425000, buyer=ftb) | gbp }}, and at £500,000 it is {{ sdlt(500000, buyer=ftb) | gbp }}. Above {{ ukFact('sdltFtbCap') | gbp }} the relief disappears entirely and standard rates apply to the whole price."
@@ -23,9 +23,9 @@ faq:
     answer: "Yes. Every purchaser on the deed must be a first-time buyer — someone who has never owned or part-owned residential property anywhere in the world, including inherited property. If one of you has owned before, the whole purchase is taxed at standard rates. You must also intend to live in the property as your main home."
 ---
 
-## {{ sdlt(425000, buyer=ftb) | gbp }} at £425,000 — {{ sdlt(425000) - sdlt(425000, buyer=ftb) | gbp }} less than the standard bill
+## Where the relief starts and stops
 
-**A first-time buyer purchasing a £425,000 home in England or Northern Ireland pays {{ sdlt(425000, buyer=ftb) | gbp }} in Stamp Duty Land Tax in the {{ taxYear('uk') }} tax year — {{ sdlt(425000) - sdlt(425000, buyer=ftb) | gbp }} less than the {{ sdlt(425000) | gbp }} a standard buyer pays on the same property.** Between {{ ukFact('sdltFtbNilBand') | gbp }} and {{ ukFact('sdltFtbCap') | gbp }}, the relief is worth exactly {{ sdlt(300000) | gbp }} at every price, because it removes the tax on the first {{ ukFact('sdltFtbNilBand') | gbp }}, which standard buyers pay.
+**A first-time buyer purchasing a £425,000 home in England or Northern Ireland pays no Stamp Duty Land Tax on the first {{ ukFact('sdltFtbNilBand') | gbp }} in the {{ taxYear('uk') }} tax year.** Between {{ ukFact('sdltFtbNilBand') | gbp }} and {{ ukFact('sdltFtbCap') | gbp }}, the relief is worth exactly {{ sdlt(300000) | gbp }} at every price, because it removes the tax on the first {{ ukFact('sdltFtbNilBand') | gbp }}, which standard buyers pay.
 
 But the relief has a hard edge: it only exists on properties costing {{ ukFact('sdltFtbCap') | gbp }} or less. Cross that line by a single pound and the entire discount vanishes.
 

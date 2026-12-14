@@ -13,7 +13,7 @@ inputs:
   Tax Year: "{{ taxYear('us') }}"
 resultSummary: "+{{ (usTakeHome(100000) - usTakeHome(75000)) | usd }} a year, +{{ (usTakeHome(100000) - usTakeHome(75000)) / 12 | usd }} a month"
 datePublished: "2026-07-07"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 faq:
   - question: "How much of a $25,000 raise do you actually keep?"
     answer: "Going from $75,000 to $100,000 as a single filer, you keep about {{ (usTakeHome(100000) - usTakeHome(75000)) | usd }} a year ({{ (usTakeHome(100000) - usTakeHome(75000)) / 12 | usd }} a month) after federal income tax and FICA, which is {{ (usTakeHome(100000) - usTakeHome(75000)) / 25000 * 100 | pct }} of the raise. The rest, {{ 25000 - (usTakeHome(100000) - usTakeHome(75000)) | usd }}, goes to federal income tax ({{ usPay(100000).federal - usPay(75000).federal | usd }}) and Social Security and Medicare ({{ usPay(100000).fica - usPay(75000).fica | usd }}). State income tax, where it applies, takes a further slice."
@@ -25,9 +25,9 @@ faq:
     answer: "Yes. Traditional 401(k) contributions come out before federal income tax, so every dollar you defer in the {{ usBracket(100000) | pct }} bracket saves {{ usBracket(100000) | num }} cents of tax today. Divert $10,000 of this raise and your federal bill falls by {{ usPay(100000).federal - usPay(100000, k401=10).federal | usd }}; the contribution only costs about {{ 10000 - (usPay(100000).federal - usPay(100000, k401=10).federal) | usd }} in reduced take-home. The 2026 employee limit is {{ usFact('k401Limit', year=2026) | usd }}. FICA still applies to 401(k) contributions."
 ---
 
-## The raise pays {{ (usTakeHome(100000) - usTakeHome(75000)) / 12 | usd }} a month, {{ (usTakeHome(100000) - usTakeHome(75000)) | usd }} a year
+## Where the raise goes
 
-**A $25,000 raise from $75,000 to $100,000 adds {{ (usTakeHome(100000) - usTakeHome(75000)) | usd }} a year to a single filer's take-home pay, about {{ (usTakeHome(100000) - usTakeHome(75000)) / 12 | usd }} a month, after federal income tax and FICA.** Of the $25,000, {{ (usTakeHome(100000) - usTakeHome(75000)) | usd(2) }} stays with you and {{ 25000 - (usTakeHome(100000) - usTakeHome(75000)) | usd(2) }} goes in tax. You keep {{ (usTakeHome(100000) - usTakeHome(75000)) / 25000 * 100 | pct }} of every raise dollar.
+**Of a $25,000 raise from $75,000 to $100,000, a single filer pays {{ usPay(100000).federal - usPay(75000).federal | usd }} more in federal income tax and {{ usPay(100000).fica - usPay(75000).fica | usd }} more in Social Security and Medicare (FICA).** You keep {{ (usTakeHome(100000) - usTakeHome(75000)) / 25000 * 100 | pct }} of every raise dollar.
 
 That is the answer to the question people actually ask when the offer letter lands: not "what is my new salary?" but "what changes in my bank account?"
 

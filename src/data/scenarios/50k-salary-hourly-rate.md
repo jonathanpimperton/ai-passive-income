@@ -12,12 +12,12 @@ inputs:
   Tax Year: "{{ taxYear('us') }}"
 resultSummary: "{{ 50000 / 2080 | usd(2) }}/hour gross, {{ usTakeHome(50000) / 2080 | usd(2) }}/hour net, {{ usTakeHome(50000) | usd }} a year, {{ usTakeHome(50000) / 12 | usd }} a month"
 datePublished: "2026-03-02"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## {{ 50000 / 2080 | usd(2) }} an hour gross, {{ usTakeHome(50000) / 2080 | usd(2) }} after taxes
+## The hourly rate assumes 2,080 work hours a year
 
-**$50,000 a year works out to {{ 50000 / 2080 | usd(2) }} an hour before taxes, and {{ usTakeHome(50000) / 2080 | usd(2) }} an hour after federal tax and FICA in a no-income-tax state like Texas or Florida ({{ taxYear('us') }} tax year, single filer). That is {{ usTakeHome(50000) | usd }} a year, or {{ usTakeHome(50000) / 12 | usd }} a month, in take-home pay.** The standard conversion assumes 2,080 work hours a year (40 hours a week times 52 weeks), but your real hourly rate depends on how many hours you actually work.
+**The standard conversion divides your salary by 2,080 work hours a year (40 hours a week times 52 weeks), and the after-tax figure is for federal tax and FICA in a no-income-tax state like Texas or Florida ({{ taxYear('us') }} tax year, single filer).** Your real hourly rate depends on how many hours you actually work: at 45 hours a week, $50,000 a year is {{ 50000 / (45 * 52) | usd(2) }} an hour before taxes.
 
 ## From annual to hourly: the tax deductions in between
 

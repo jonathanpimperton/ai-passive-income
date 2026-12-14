@@ -15,12 +15,12 @@ affiliateContext: "Earn more on your savings"
 affiliatePrograms:
   - "SoFi"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## You need to save about {{ savingsMonthly(60000, 5000, 4, 36) | usd }} per month for 3 years
+## {{ savingsMonthly(60000, 5000, 4, 36) * 36 / 60000 * 100 | pct }} of the $60,000 comes from your monthly contributions
 
-**Starting with $5,000 and earning an assumed 4% in a high-yield savings account, you need to save approximately {{ savingsMonthly(60000, 5000, 4, 36) | usd }} per month to reach $60,000 in 3 years.** Over 36 months, you contribute {{ savingsMonthly(60000, 5000, 4, 36) * 36 | usd }} out of pocket. Interest adds {{ compoundEarned(5000, savingsMonthly(60000, 5000, 4, 36), 4, 3) | usd }}, including growth on your starting $5,000. The interest helps, but at a 3-year horizon the heavy lifting is your monthly contribution.
+**Starting with $5,000 and earning an assumed 4% in a high-yield savings account, reaching $60,000 in 3 years means contributing {{ savingsMonthly(60000, 5000, 4, 36) * 36 | usd }} out of pocket over 36 months.** Interest adds {{ compoundEarned(5000, savingsMonthly(60000, 5000, 4, 36), 4, 3) | usd }}, including growth on your starting $5,000. The interest helps, but at a 3-year horizon the heavy lifting is your monthly contribution.
 
 ## Why $60,000?
 

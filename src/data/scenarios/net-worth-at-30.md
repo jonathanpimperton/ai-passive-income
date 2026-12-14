@@ -14,12 +14,12 @@ affiliateContext: "Grow your net worth faster"
 affiliatePrograms:
   - "Betterment"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## The average is $135,400, but the median is only $33,000
+## Why the median is the better benchmark
 
-**According to the Federal Reserve's 2025 Survey of Consumer Finances (SCF, published 9 October 2026), US families headed by someone under 35 have a mean (average) net worth of $135,400 and a median of $33,000.** The gap between mean and median tells you that a small number of high-net-worth families pull the average up. For most 30-year-olds, $33,000 is the more relevant benchmark.
+**These figures are from the Federal Reserve's 2025 Survey of Consumer Finances (SCF, published 9 October 2026), for US families headed by someone under 35.** The gap between the mean (average) and the median tells you that a small number of high-net-worth families pull the average up. For most 30-year-olds, the median is the more relevant benchmark.
 
 Young families lost ground in the latest survey. The under-35 median fell 23% from the 2022 survey and the mean fell 33%, both in inflation-adjusted (2025) dollars. The Fed says the declines among young families are primarily driven by the unwinding of business equity gains between 2019 and 2022. In 2025 dollars the 2022 figures were a $42,700 median and a $200,800 mean.
 

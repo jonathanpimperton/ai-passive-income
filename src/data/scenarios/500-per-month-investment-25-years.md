@@ -16,12 +16,12 @@ affiliatePrograms:
   - "Betterment"
   - "InvestEngine"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## $500 a month becomes {{ compoundFV(0, 500, 7, 25) | usd }}, from {{ 500 * 12 * 25 | usd }} contributed
+## Returns add {{ compoundEarned(0, 500, 7, 25) | usd }} to what you pay in
 
-**Investing $500 a month at a 7% average annual return (compounded monthly) for 25 years grows to approximately {{ compoundFV(0, 500, 7, 25) | usd }}.** Your total contributions are {{ 500 * 12 * 25 | usd }} ($500 x {{ 12 * 25 | int }} months). The remaining {{ compoundEarned(0, 500, 7, 25) | usd }}, which is {{ compoundEarned(0, 500, 7, 25) / compoundFV(0, 500, 7, 25) * 100 | pct }} of the final balance, comes from investment returns alone. Compounding did the majority of the work.
+**Investing $500 a month at a 7% average annual return (compounded monthly) for 25 years means {{ 12 * 25 | int }} contributions of $500.** {{ compoundEarned(0, 500, 7, 25) / compoundFV(0, 500, 7, 25) * 100 | pct }} of the final balance comes from investment returns alone. Compounding did the majority of the work.
 
 ## Growth timeline: slow start, fast finish
 

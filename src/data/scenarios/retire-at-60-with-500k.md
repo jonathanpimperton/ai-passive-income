@@ -15,12 +15,12 @@ affiliateContext: "Open a retirement account"
 affiliatePrograms:
   - "Betterment"
 datePublished: "2026-03-04"
-dateModified: "2026-11-15"
+dateModified: "2026-12-14"
 ---
 
-## $500K supports {{ 500000 * 4 / 100 | usd }} a year: tight but possible with a plan
+## Tight but possible, with a plan
 
-**At a 4% withdrawal rate, $500,000 provides {{ 500000 * 4 / 100 | usd }} a year ({{ 500000 * 4 / 100 / 12 | usd }} a month) in retirement income.** With no other income, that is only about {{ (500000 * 4 / 100 / 15960 - 1) * 100 | pct }} above the 2026 federal poverty guideline for a one-person household ($15,960), but the picture improves once Social Security starts at 62. Whether $500K is enough depends on your expenses, other income and how you bridge the gap.
+**At a 4% withdrawal rate, $500,000 works out to {{ 500000 * 4 / 100 / 12 | usd }} a month in retirement income, before tax.** With no other income, that is only about {{ (500000 * 4 / 100 / 15960 - 1) * 100 | pct }} above the 2026 federal poverty guideline for a one-person household ($15,960), but the picture improves once Social Security starts at 62. Whether $500K is enough depends on your expenses, other income and how you bridge the gap.
 
 ## The first two years: the hardest part
 
