@@ -1,0 +1,48 @@
+---
+/**
+ * Dev-only test fixtures (plan W3-STATE / W3-GA-URL). `getStaticPaths` returns
+ * no paths outside `astro dev`, so `astro build` generates no page here and
+ * nothing is deployed, indexed or in the sitemap. Used by
+ * tests/url-state-privacy.spec.ts, which needs a page with URL state ENABLED
+ * and the real BaseLayout (head boot, consent loader, GA config) before any
+ * real calculator is bound.
+ *
+ * The fixture island is NOT declared with a `client:*` directive: Astro would
+ * bundle its JavaScript into dist/_astro even for a page that is never
+ * generated. Instead the frontmatter server-renders it (a dynamic import,
+ * server side only) and an inline module script, which the build leaves alone,
+ * hydrates it from the Vite dev server. Same SSR + hydrate path as a real
+ * island, so pre-hydration behaviour (form restoration on Back, restore before
+ * paint) is exercised too.
+ */
+import BaseLayout from '@layouts/BaseLayout.astro';
+
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { fixture: 'url-state' } }] : [];
+}
+
+async function renderFixture(): Promise<string> {
+  const [{ createElement }, { renderToString }, { default: UrlStateFixture }] = await Promise.all([
+    import('react'),
+    import('react-dom/server'),
+    import('@components/dev/UrlStateFixture'),
+  ]);
+  return renderToString(createElement(UrlStateFixture));
+}
+
+const fixtureHtml = import.meta.env.DEV ? await renderFixture() : '';
+---
+
+<BaseLayout title="URL state fixture" description="Dev-only test fixture." noindex>
+  <main id="main-content" class="mx-auto max-w-3xl px-4 py-10">
+    <h1 class="text-2xl font-semibold mb-6">URL state fixture</h1>
+    <div id="fixture-root" set:html={fixtureHtml} />
+  </main>
+  <script is:inline type="module">
+    // Vite's React plugin wraps .tsx for Fast Refresh and throws without a preamble; no HMR is needed here.
+    window.$RefreshReg$ = () => {};
+    window.$RefreshSig$ = () => (type) => type;
+    window.__vite_plugin_react_preamble_installed__ = true;
+    import('/src/components/dev/hydrate-fixture.tsx');
+  </script>
+</BaseLayout>

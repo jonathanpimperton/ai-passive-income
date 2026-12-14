@@ -5,6 +5,7 @@ import CookieBanner from '@components/ui/CookieBanner.astro';
 import { SAFE_STORAGE_INLINE_JS } from '@lib/safe-storage';
 import { REGION_INLINE_JS } from '@lib/region';
 import { THEME_INLINE_JS } from '@lib/theme-boot';
+import { URL_STATE_INLINE_JS } from '@lib/url-state-boot';
 import '../styles/global.css';
 
 interface Props {
@@ -96,8 +97,15 @@ const usesMono = /\btabular-nums\b|\bfont-mono\b/.test(bodyHtml);
  * - html.js marks script-dependent controls as usable
  * - theme: a stored choice ('light'|'dark') wins, otherwise the OS setting; the
  *   page follows later OS changes while there is no stored choice (HO-8)
+ * - URL state: calculator state carried in the fragment (`#key=value&...`) is
+ *   moved into history.state and removed from the address here, BEFORE the
+ *   consent script below can load gtag.js, so the address analytics reads is
+ *   clean (plan W3-STATE / W3-GA-URL; see src/lib/url-state-boot.ts). The
+ *   browser still keeps the original arrival URL in the navigation timing
+ *   entry (`performance.getEntriesByType('navigation')[0].name`), which no
+ *   script can clear.
  */
-const BOOT_JS = SAFE_STORAGE_INLINE_JS + REGION_INLINE_JS + THEME_INLINE_JS;
+const BOOT_JS = SAFE_STORAGE_INLINE_JS + REGION_INLINE_JS + THEME_INLINE_JS + URL_STATE_INLINE_JS;
 
 /*
  * Google Analytics, consent-aware (plan D1; HOME-CHROME-06):
@@ -113,6 +121,12 @@ const BOOT_JS = SAFE_STORAGE_INLINE_JS + REGION_INLINE_JS + THEME_INLINE_JS;
  *   the site-wide choice, but Accept does not load GA there.
  * - Google Signals and ad personalisation are off in the config; ad storage
  *   stays denied (no ads product).
+ * - page_location and page_referrer are set explicitly to origin + path plus
+ *   only the utm_* query params (c.clean): no fragment, no other query, so
+ *   figures in an address (W3-STATE keeps them in history.state) or a
+ *   referrer are not sent to GA4. Calculator state is removed from the address
+ *   by the boot script before this runs, so a history-based page view reads a
+ *   clean address. (Side effect: gclid / srsltid are not reported.)
  * window.calcrunConsent is the single API the cookie banner and the footer's
  * "Cookie settings" button use. It runs at the end of <head> so the async GA
  * request never competes with render-critical CSS and fonts.
@@ -130,10 +144,14 @@ const CONSENT_JS =
   'var names=document.cookie.split(";");for(i=0;i<names.length;i++){var n=names[i].split("=")[0].replace(/^\\s+|\\s+$/g,"");' +
   'if(!/^(_ga|_gid|_gat)/.test(n))continue;for(j=0;j<doms.length;j++){' +
   'document.cookie=n+"=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/"+(doms[j]?"; domain="+doms[j]:"")}}};' +
+  'c.clean=function(u){try{var x=new URL(u,location.href),q=[];x.searchParams.forEach(function(v,k){if(/^utm_/i.test(k))q.push(encodeURIComponent(k)+"="+encodeURIComponent(v))});' +
+  'return x.origin+x.pathname+(q.length?"?"+q.join("&"):"")}catch(e){return String(u).split("#")[0].split("?")[0]}};' +
   'c.load=function(){if(c.loaded||c.embed||c.off)return;c.loaded=true;window["ga-disable-"+ID]=false;' +
   'window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};' +
   'gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"granted"});' +
-  'gtag("js",new Date());gtag("config",ID,{allow_google_signals:false,allow_ad_personalization_signals:false});' +
+  'var cfg={allow_google_signals:false,allow_ad_personalization_signals:false,page_location:c.clean(location.href)};' +
+  'if(document.referrer)cfg.page_referrer=c.clean(document.referrer);' +
+  'gtag("js",new Date());gtag("config",ID,cfg);' +
   'var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id="+ID;document.head.appendChild(s)};' +
   'c.set=function(v){if(v!=="accepted"&&v!=="declined")return;c.choice=v;calcrunStore.set(KEY,v);' +
   'if(v==="declined"){window["ga-disable-"+ID]=true;if(c.loaded&&window.gtag)gtag("consent","update",{analytics_storage:"denied"});c.clearCookies()}' +
