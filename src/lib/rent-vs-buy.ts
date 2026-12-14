@@ -34,8 +34,8 @@ export type { FilingStatus };
 /*
  * US tax figures (the standard deduction and the state and local tax (SALT)
  * deduction cap, 26 U.S.C. 164(b)(7)) come from getUsRates(year) in us-rates.ts,
- * where each year's value is sourced. The income-based SALT phase-down above
- * $505,000 MAGI is not modelled.
+ * where each year's value is sourced. The income-based SALT phase-down
+ * (us-rates saltPhaseDownStart) is not modelled.
  */
 
 export interface RentVsBuyInputs {

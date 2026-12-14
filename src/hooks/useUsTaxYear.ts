@@ -27,8 +27,9 @@ export const US_YEAR_ATTR = 'data-us-tax-year';
 
 /**
  * The year the server rendered, read from the first element carrying
- * `data-us-tax-year`. Every island on one page comes from one build, so any
- * match is the right one. Null on the server, or when the markup has none.
+ * `data-us-tax-year`. Every island on one page comes from one build, so before
+ * any mount effect runs, any match is the right one (useUsTaxYear remembers the
+ * first read for that reason). Null on the server, or when the markup has none.
  */
 export function readRenderedUsTaxYear(
   doc: Pick<Document, 'querySelector'> | null = typeof document === 'undefined' ? null : document,
@@ -40,11 +41,30 @@ export function readRenderedUsTaxYear(
 }
 
 /**
+ * The server-rendered year, read once per page load and then remembered. The
+ * first island reads it before its own mount effect rewrites its attribute; a
+ * later island (e.g. `client:visible`) could otherwise find an attribute that an
+ * earlier island has already switched to the visitor's year, and mismatch.
+ * Never cached on the server, where module state outlives a single page.
+ */
+let cachedRenderedYear: UsTaxYear | null | undefined;
+export function serverRenderedYear(): UsTaxYear | null {
+  if (typeof document === 'undefined') return null;
+  if (cachedRenderedYear === undefined) cachedRenderedYear = readRenderedUsTaxYear(document);
+  return cachedRenderedYear;
+}
+
+/** Test hook: forget the remembered year (each test simulates a fresh page). */
+export function resetRenderedUsTaxYearCache(): void {
+  cachedRenderedYear = undefined;
+}
+
+/**
  * The year to compute with. Pass the returned year to the engines
  * (`getUsRates(year)`) and render `data-us-tax-year={year}` on the island's root.
  */
 export function useUsTaxYear(): UsTaxYear {
-  const [year, setYear] = useState<UsTaxYear>(() => readRenderedUsTaxYear() ?? US_DEFAULT_TAX_YEAR);
+  const [year, setYear] = useState<UsTaxYear>(() => serverRenderedYear() ?? US_DEFAULT_TAX_YEAR);
   useEffect(() => {
     const today = defaultUsTaxYearFor(taxClockNow());
     setYear((current) => (current === today ? current : today));

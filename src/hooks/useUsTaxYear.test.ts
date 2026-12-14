@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { US_YEAR_ATTR, readRenderedUsTaxYear } from './useUsTaxYear';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { US_YEAR_ATTR, readRenderedUsTaxYear, serverRenderedYear, resetRenderedUsTaxYearCache } from './useUsTaxYear';
 import { US_TAX_YEARS, defaultUsTaxYearFor } from '../lib/us-rates';
 
 /** A document with one element carrying `data-us-tax-year`, or none. */
@@ -46,5 +46,34 @@ describe('the year an island switches to after mount (visitor local date)', () =
     // The year after the newest dataset has no data: a stale deploy falls back to the newest year, never undefined
     const newest = US_TAX_YEARS[US_TAX_YEARS.length - 1];
     expect(defaultUsTaxYearFor(new Date(newest + 1, 0, 2))).toBe(newest);
+  });
+});
+
+describe('serverRenderedYear (remembered once per page load)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetRenderedUsTaxYearCache();
+  });
+
+  it('keeps the first read when a later island finds an attribute already switched', () => {
+    vi.stubGlobal('document', docWith('2026'));
+    expect(serverRenderedYear()).toBe(2026);
+    // An earlier island's mount effect has rewritten its attribute to the visitor's year
+    vi.stubGlobal('document', docWith('2027'));
+    expect(serverRenderedYear()).toBe(2026);
+  });
+
+  it('reads again after a reset (a fresh page)', () => {
+    vi.stubGlobal('document', docWith('2026'));
+    expect(serverRenderedYear()).toBe(2026);
+    resetRenderedUsTaxYearCache();
+    vi.stubGlobal('document', docWith('2027'));
+    expect(serverRenderedYear()).toBe(2027);
+  });
+
+  it('never caches on the server (no document)', () => {
+    expect(serverRenderedYear()).toBeNull();
+    vi.stubGlobal('document', docWith('2027'));
+    expect(serverRenderedYear()).toBe(2027);
   });
 });
