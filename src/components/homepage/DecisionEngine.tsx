@@ -694,6 +694,9 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 }
 
+/** Space on these activates the control and does not scroll the page (on a link it still scrolls). */
+const SPACE_ACTIVATES = 'button, summary, [role="button"], [role="checkbox"], [role="switch"], [role="radio"], [role="tab"], [role="menuitem"]';
+
 /**
  * Opening a question collapses the one above it, which pulls the new panel up
  * (sometimes above the top of the screen). Once that collapse has finished,
@@ -709,8 +712,9 @@ function isTypingTarget(target: EventTarget | null): boolean {
  * not a finished one: a quick re-toggle cancels the panel's earlier expansion
  * at the very start of its collapse).
  *
- * The visitor's own scroll (wheel, touch, or a scroll key outside a text field)
- * wins at every stage. It is watched from the moment the question opens: a
+ * The visitor's own scroll (wheel, touch, or a scroll key outside a text field;
+ * Space on a button, tab or checkbox presses it and does not scroll, so it does
+ * not count) wins at every stage. It is watched from the moment the question opens: a
  * visitor who scrolls during the collapse is not pulled back, the check never
  * runs. One who scrolls after the smooth scroll started takes over from there.
  * A smooth scroll that was cut short is finished by a second, instant one, but
@@ -741,6 +745,10 @@ function keepOpenedQuestionInView(id: PromptId, collapsingId: PromptId | null): 
     if (e.type === 'keydown') {
       const key = e as KeyboardEvent;
       if (!SCROLL_KEYS.has(key.key) || isTypingTarget(key.target)) return;
+      // A key a component consumed (React's handlers run before this one) does not scroll, and Space on a
+      // button, tab or checkbox presses it instead of scrolling: neither is the visitor taking over
+      if (key.defaultPrevented) return;
+      if (key.key === ' ' && key.target instanceof Element && key.target.closest(SPACE_ACTIVATES)) return;
     }
     // Before the check ran, the visitor never needs the help: cancel it. After the smooth
     // scroll started, they take over from there: only the instant verify is dropped.
@@ -750,7 +758,7 @@ function keepOpenedQuestionInView(id: PromptId, collapsingId: PromptId | null): 
   const verify = () => {
     stopWatchingVisitor();
     const el = header();
-    if (el && underStickyHeader(el)) el.scrollIntoView({ block: 'start', behavior: 'auto' });
+    if (el && underStickyHeader(el)) el.scrollIntoView({ block: 'start', behavior: 'instant' });
   };
   const check = () => {
     if (done) return;

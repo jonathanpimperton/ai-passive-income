@@ -337,7 +337,8 @@ test('mobile accordion with reduced motion: the opened question is still brought
  * visitor-scroll listeners are attached when the question opens, so the check (the smooth scroll
  * that follows the collapse) is cancelled instead of running after their scroll.
  */
-async function openTakeHomeDuringCollapse(page: Page) {
+async function openTakeHomeDuringCollapse(page: Page, opts: { via?: 'click' | 'enter'; collapseMs?: number } = {}) {
+  const { via = 'click', collapseMs } = opts;
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/');
   await islandHydrated(page, '#engine-mobile-panel-0');
@@ -345,12 +346,26 @@ async function openTakeHomeDuringCollapse(page: Page) {
   await header.scrollIntoViewIfNeeded();
   // the question that is open (the first) collapses when the take-home one opens
   await expect(page.locator('#engine-mobile-tab-0')).toHaveAttribute('aria-expanded', 'true');
-  await header.click();
+  // a slower collapse makes the window the test acts inside wide enough to hit on a busy machine
+  if (collapseMs) await page.addStyleTag({ content: `.engine-panel { transition-duration: ${collapseMs}ms !important; }` });
+  if (via === 'click') {
+    await header.click();
+  } else {
+    await header.focus();
+    await page.keyboard.press('Enter');
+  }
   await expect(header).toHaveAttribute('aria-expanded', 'true');
   return header;
 }
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+/**
+ * How far the page may move back up after the visitor scrolled and still count as "not pulled back".
+ * The browser's own scroll anchoring moves the page by up to about 50 px while the panel above
+ * collapses; the pull-back this guards against is 400 to 1000 px.
+ */
+const ANCHORING_TOLERANCE = 150;
 
 test('mobile accordion at 360px: a visitor who wheels down during the collapse is not pulled back', async ({ page, context }) => {
   await prepare(context);
@@ -367,19 +382,18 @@ test('mobile accordion at 360px: a visitor who wheels down during the collapse i
   await page.waitForTimeout(2500);
   const settled = await scrollY(page);
   expect(await page.evaluate(() => (window as unknown as { __wheels: number }).__wheels), 'the wheel reached the page').toBeGreaterThan(0);
-  expect(settled, `scrollY ${afterWheel} -> ${settled}: the page was pulled back after the visitor scrolled`).toBeGreaterThanOrEqual(afterWheel - 8);
+  expect(settled, `scrollY ${afterWheel} -> ${settled}: the page was pulled back after the visitor scrolled`).toBeGreaterThanOrEqual(afterWheel - ANCHORING_TOLERANCE);
 });
 
-test('mobile accordion at 360px: a scroll key during the collapse cancels it, Tab does not', async ({ page, context }) => {
+test('mobile accordion at 360px: a visitor who presses PageDown during the collapse is not pulled back', async ({ page, context }) => {
   await prepare(context);
-  // PageDown: the visitor scrolls, so nothing pulls them back
   await openTakeHomeDuringCollapse(page);
   await page.waitForTimeout(60);
   await page.keyboard.press('PageDown');
   await page.waitForTimeout(500);
   const afterKey = await scrollY(page);
   await page.waitForTimeout(2500);
-  expect(await scrollY(page), 'PageDown was not undone').toBeGreaterThanOrEqual(afterKey - 8);
+  expect(await scrollY(page), 'PageDown was not undone').toBeGreaterThanOrEqual(afterKey - ANCHORING_TOLERANCE);
 });
 
 test('mobile accordion at 360px: tabbing into the opened panel during the collapse does not cancel the scroll into view', async ({ page, context }) => {
@@ -388,6 +402,18 @@ test('mobile accordion at 360px: tabbing into the opened panel during the collap
   await page.waitForTimeout(60);
   await page.keyboard.press('Tab');
   await page.waitForTimeout(2500);
+  expect((await header.boundingBox())!.y, 'the opened question header is below the 72px site header').toBeGreaterThanOrEqual(71);
+});
+
+test('mobile accordion at 360px: Space on a button in the opened panel during the collapse does not cancel the scroll into view', async ({ page, context }) => {
+  await prepare(context);
+  // Space on a button presses it and does not scroll the page, so it is not "the visitor took over"
+  const header = await openTakeHomeDuringCollapse(page, { via: 'enter', collapseMs: 900 });
+  await page.locator('#engine-mobile-panel-3 button', { hasText: /^UK$/ }).focus();
+  await page.keyboard.press('Space');
+  // the rest of the 900 ms collapse, then the smooth scroll that follows it
+  await page.waitForTimeout(900 + 1600);
+  await expect(page.locator('#engine-mobile-panel-3 [data-engine-proof]')).toContainText('Source: HMRC');
   expect((await header.boundingBox())!.y, 'the opened question header is below the 72px site header').toBeGreaterThanOrEqual(71);
 });
 
