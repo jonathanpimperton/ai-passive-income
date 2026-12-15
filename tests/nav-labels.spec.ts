@@ -3,7 +3,8 @@
  *
  * - "Mortgage market" label and a rules line that follows the selection, on mortgage affordability
  *   and rent vs buy, in all three regions; every other calculator keeps "Display currency".
- * - The homepage take-home preview carries the method link and the rates' last-checked date.
+ * - The homepage take-home preview carries the method link, the rates' source (HMRC, or IRS and SSA) and
+ *   their last-checked date.
  * - 320 px: every control on the homepage first screen, and every control in each open question of
  *   the preview, lies inside document.documentElement.clientWidth and is not cut off by an
  *   overflow-hidden ancestor, at 320, 360 and 390 px, with and without the cookie notice.
@@ -156,7 +157,7 @@ async function openTakeHomePanel(page: Page) {
 }
 
 for (const width of [1363, 390]) {
-  test(`homepage preview: method link and last-checked date beside the take-home figure at ${width}px`, async ({ page, context }) => {
+  test(`homepage preview: method link, source and last-checked date beside the take-home figure at ${width}px`, async ({ page, context }) => {
     await prepare(context);
     await page.setViewportSize({ width, height: width > 1000 ? 936 : 844 });
     await page.goto('/');
@@ -166,16 +167,20 @@ for (const width of [1363, 390]) {
     const proof = panel.locator('[data-engine-proof]');
     await expect(proof).toBeVisible();
     await expect(proof.getByRole('link', { name: 'How this is calculated' })).toHaveAttribute('href', '/how-we-calculate/salary-us/');
-    // The date is the rates module's, formatted from the string (never typed in the component)
+    // The source and the date: the US publishers, and the rates module's date formatted from the string (never typed in the component)
+    await expect(proof).toContainText('Source: IRS and SSA');
     await expect(proof).toContainText(`Rates last checked ${formatChecked(getUsRates(US_DEFAULT_TAX_YEAR).lastChecked)}`);
+    await expect(proof).toHaveText(/^How this is calculated · Source: IRS and SSA · Rates last checked \d{1,2} \w+ \d{4}$/);
 
     // The figure the proof sits beside keeps equal weight: monthly and annual are both still there
     await expect(panel.locator('[data-engine-net="monthly"]')).toBeVisible();
     await expect(panel.locator('[data-engine-net="annual"]')).toBeVisible();
 
-    // The UK button switches both the link and the date to the UK rates
+    // The UK button switches the link, the source and the date to the UK rates
     await panel.getByRole('button', { name: 'UK', exact: true }).click();
     await expect(proof.getByRole('link', { name: 'How this is calculated' })).toHaveAttribute('href', '/how-we-calculate/salary-uk/');
+    await expect(proof).toContainText('Source: HMRC');
+    await expect(proof).not.toContainText('IRS');
     await expect(proof).toContainText(`Rates last checked ${formatChecked(UK_RATES_LAST_CHECKED)}`);
 
     // The link goes to the method page

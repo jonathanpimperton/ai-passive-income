@@ -571,9 +571,11 @@ function TakeHomePanel({
     ? `${UK_TAX_YEAR} rates, England, Wales and NI, no pension or student loan`
     : `${taxYear} federal tax and FICA, single filer, no state tax or 401(k)`;
 
-  // Proof beside the figure: the method page and the day the rates were last checked, from the
-  // same rates modules the tool pages read (never typed here). The US date follows the tax year shown.
+  // Proof beside the figure: the method page, who publishes the rates and the day they were last
+  // checked, from the same rates modules the tool pages read (never typed here). The US date follows
+  // the tax year shown, and a euro visitor sees the US figures, so the US source.
   const methodHref = isUK ? '/how-we-calculate/salary-uk/' : '/how-we-calculate/salary-us/';
+  const proofSource = isUK ? 'HMRC' : 'IRS and SSA';
   const checkedOn = formatCheckedDate(isUK ? UK_RATES_LAST_CHECKED : getUsRates(taxYear).lastChecked);
 
   // A euro visitor has no euro tax model: the US figures show and no button looks chosen.
@@ -615,6 +617,7 @@ function TakeHomePanel({
         </p>
         <p className="text-xs text-neutral-500" data-engine-proof>
           <a href={methodHref} className="underline underline-offset-2 hover:text-primary-700 transition-colors duration-150">How this is calculated</a>
+          {' · '}Source: {proofSource}
           {' · '}Rates last checked {checkedOn}
         </p>
         <SegmentedBar segments={segments} />
