@@ -327,6 +327,65 @@ test('mobile accordion with reduced motion: the opened question is still brought
   expect(b.y + b.height).toBeLessThanOrEqual(780);
 });
 
+/**
+ * A visitor who scrolls while the question above is still collapsing is never pulled back: the
+ * visitor-scroll listeners are attached when the question opens, so the check (the smooth scroll
+ * that follows the collapse) is cancelled instead of running after their scroll.
+ */
+async function openTakeHomeDuringCollapse(page: Page) {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await islandHydrated(page, '#engine-mobile-panel-0');
+  const header = page.locator('#engine-mobile-tab-3');
+  await header.scrollIntoViewIfNeeded();
+  // the question that is open (the first) collapses when the take-home one opens
+  await expect(page.locator('#engine-mobile-tab-0')).toHaveAttribute('aria-expanded', 'true');
+  await header.click();
+  await expect(header).toHaveAttribute('aria-expanded', 'true');
+  return header;
+}
+
+const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+test('mobile accordion at 360px: a visitor who wheels down during the collapse is not pulled back', async ({ page, context }) => {
+  await prepare(context);
+  await page.addInitScript(() => {
+    (window as unknown as { __wheels: number }).__wheels = 0;
+    window.addEventListener('wheel', () => { (window as unknown as { __wheels: number }).__wheels += 1; }, { passive: true });
+  });
+  await openTakeHomeDuringCollapse(page);
+  await page.waitForTimeout(60);
+  await page.mouse.wheel(0, 700);
+  // the collapse (300 ms) is over; the check would have started its smooth scroll by now
+  await page.waitForTimeout(500);
+  const afterWheel = await scrollY(page);
+  await page.waitForTimeout(2500);
+  const settled = await scrollY(page);
+  expect(await page.evaluate(() => (window as unknown as { __wheels: number }).__wheels), 'the wheel reached the page').toBeGreaterThan(0);
+  expect(settled, `scrollY ${afterWheel} -> ${settled}: the page was pulled back after the visitor scrolled`).toBeGreaterThanOrEqual(afterWheel - 8);
+});
+
+test('mobile accordion at 360px: a scroll key during the collapse cancels it, Tab does not', async ({ page, context }) => {
+  await prepare(context);
+  // PageDown: the visitor scrolls, so nothing pulls them back
+  await openTakeHomeDuringCollapse(page);
+  await page.waitForTimeout(60);
+  await page.keyboard.press('PageDown');
+  await page.waitForTimeout(500);
+  const afterKey = await scrollY(page);
+  await page.waitForTimeout(2500);
+  expect(await scrollY(page), 'PageDown was not undone').toBeGreaterThanOrEqual(afterKey - 8);
+});
+
+test('mobile accordion at 360px: tabbing into the opened panel during the collapse does not cancel the scroll into view', async ({ page, context }) => {
+  await prepare(context);
+  const header = await openTakeHomeDuringCollapse(page);
+  await page.waitForTimeout(60);
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(2500);
+  expect((await header.boundingBox())!.y, 'the opened question header is below the 72px site header').toBeGreaterThanOrEqual(71);
+});
+
 /* ── Menus ─────────────────────────────────────────────────── */
 
 const GROUPS = ['Savings & investing', 'Borrowing & mortgages', 'Take-home pay & planning', 'Tax & inflation'];

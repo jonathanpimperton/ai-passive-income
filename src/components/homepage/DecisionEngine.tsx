@@ -683,6 +683,14 @@ const COLLAPSE_FALLBACK_MS = 1500;
  */
 const SCROLL_VERIFY_MS = 650;
 
+/** Keys that scroll the page (Space included); Enter and Tab do not, so using them in the panel is not "taking over". */
+const SCROLL_KEYS = new Set(['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' ']);
+
+/** The visitor is typing into a field or an editable region: its keys edit text and do not scroll the page. */
+function isTypingTarget(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+}
+
 /**
  * Opening a question collapses the one above it, which pulls the new panel up
  * (sometimes above the top of the screen). Once that collapse has finished,
@@ -694,14 +702,22 @@ const SCROLL_VERIFY_MS = 650;
  * fixed delay: on a slow or busy device the 300 ms collapse can run late, and a
  * single check at 360 ms then saw the header still low, did nothing, and left
  * the figure above the top of the screen once the collapse ended (observed at
- * y = -7 and -56 px). The timers are fallbacks only. A smooth scroll that was cut
- * short is finished by a second, instant one (never when the visitor has started
- * scrolling themselves). Returns a cancel function (a newer toggle, or unmount,
- * calls it).
+ * y = -7 and -56 px). The timers are fallbacks only (a cancelled transition is
+ * not a finished one: a quick re-toggle cancels the panel's earlier expansion
+ * at the very start of its collapse).
+ *
+ * The visitor's own scroll (wheel, touch, or a scroll key outside a text field)
+ * wins at every stage. It is watched from the moment the question opens: a
+ * visitor who scrolls during the collapse is not pulled back, the check never
+ * runs. One who scrolls after the smooth scroll started takes over from there.
+ * A smooth scroll that was cut short is finished by a second, instant one, but
+ * not when the visitor has started scrolling themselves. Returns a cancel
+ * function (a newer toggle, or unmount, calls it).
  */
 function keepOpenedQuestionInView(id: PromptId, collapsingId: PromptId | null): () => void {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const collapsing = collapsingId === null ? null : document.getElementById(`engine-mobile-panel-${collapsingId}`);
+  // `done`: the check has run or the whole thing was cancelled
   let done = false;
   let timer: number | undefined;
   let verifyTimer: number | undefined;
@@ -710,20 +726,26 @@ function keepOpenedQuestionInView(id: PromptId, collapsingId: PromptId | null): 
   const header = () => document.getElementById(`engine-mobile-tab-${id}`);
   const underStickyHeader = (el: HTMLElement) => el.getBoundingClientRect().top < STICKY_HEADER_CLEARANCE;
 
+  const stopWatchingVisitor = () => visitorScroll.forEach((type) => window.removeEventListener(type, onVisitorScroll));
+  const stopWatchingCollapse = () => collapsing?.removeEventListener('transitionend', onEnd);
   const cleanup = () => {
     window.clearTimeout(timer);
     window.clearTimeout(verifyTimer);
-    collapsing?.removeEventListener('transitionend', onEnd);
-    collapsing?.removeEventListener('transitioncancel', onEnd);
-    visitorScroll.forEach((type) => window.removeEventListener(type, stopVerify));
+    stopWatchingCollapse();
+    stopWatchingVisitor();
   };
-  // The visitor took over the scroll: do not touch it again
-  function stopVerify() {
-    window.clearTimeout(verifyTimer);
-    visitorScroll.forEach((type) => window.removeEventListener(type, stopVerify));
+  function onVisitorScroll(e: Event) {
+    if (e.type === 'keydown') {
+      const key = e as KeyboardEvent;
+      if (!SCROLL_KEYS.has(key.key) || isTypingTarget(key.target)) return;
+    }
+    // Before the check ran, the visitor never needs the help: cancel it. After the smooth
+    // scroll started, they take over from there: only the instant verify is dropped.
+    done = true;
+    cleanup();
   }
   const verify = () => {
-    stopVerify();
+    stopWatchingVisitor();
     const el = header();
     if (el && underStickyHeader(el)) el.scrollIntoView({ block: 'start', behavior: 'auto' });
   };
@@ -731,23 +753,23 @@ function keepOpenedQuestionInView(id: PromptId, collapsingId: PromptId | null): 
     if (done) return;
     done = true;
     window.clearTimeout(timer);
-    collapsing?.removeEventListener('transitionend', onEnd);
-    collapsing?.removeEventListener('transitioncancel', onEnd);
+    stopWatchingCollapse();
     const el = header();
-    if (!el || !underStickyHeader(el)) return;
-    el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
-    if (reduce) return;
-    visitorScroll.forEach((type) => window.addEventListener(type, stopVerify, { passive: true, once: true }));
-    verifyTimer = window.setTimeout(verify, SCROLL_VERIFY_MS);
+    if (el && underStickyHeader(el)) {
+      el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+      if (!reduce) {
+        verifyTimer = window.setTimeout(verify, SCROLL_VERIFY_MS);
+        return;
+      }
+    }
+    stopWatchingVisitor();
   };
   function onEnd(e: Event) {
     if (e.target === collapsing && (e as TransitionEvent).propertyName === 'max-height') check();
   }
 
-  if (collapsing) {
-    collapsing.addEventListener('transitionend', onEnd);
-    collapsing.addEventListener('transitioncancel', onEnd);
-  }
+  visitorScroll.forEach((type) => window.addEventListener(type, onVisitorScroll, { passive: true }));
+  collapsing?.addEventListener('transitionend', onEnd);
   // Nothing animating (no panel was open, or reduced motion): a short wait is enough.
   timer = window.setTimeout(check, collapsing && !reduce ? COLLAPSE_FALLBACK_MS : COLLAPSE_SETTLE_MS);
   return () => {
