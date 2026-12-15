@@ -59,7 +59,11 @@ test.describe('mobile menu keyboard (390x664)', () => {
     expect(await page.evaluate(() => !!document.getElementById('mobile-menu')?.contains(document.activeElement))).toBe(true);
   });
 
-  test('natural Tab order brings every item fully into the panel', async ({ page }) => {
+  // Firefox decides whether to scroll an item by how much of it is already visible, so which stops
+  // end up cut off depends on the panel height: check three phone heights, not one.
+  for (const height of [664, 600, 720]) test(`natural Tab order brings every item fully into the panel at 390x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height });
+    await page.waitForTimeout(300); // layout settles
     // Open every category so there are plenty of stops.
     for (const b of await page.locator('#mobile-menu .m-group-btn').all()) await b.click();
     await page.waitForTimeout(500); // groups finish expanding
