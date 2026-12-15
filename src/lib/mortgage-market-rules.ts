@@ -24,7 +24,7 @@ export interface AffordabilityRuleDefaults {
 /** Mortgage affordability: US front-end/back-end DTI, UK income multiple + stress test, euro-area single limit. */
 export function affordabilityMarketNote(region: RateRegion, d: AffordabilityRuleDefaults): string {
   if (region === 'uk') return `UK rules: an income multiple (${d.ltiCap}x by default) and a lender stress test on the payment.`;
-  if (region === 'eur') return `Euro area rules: a single combined debt-to-income limit (${d.eurMaxDebtServicePct}% of gross income by default).`;
+  if (region === 'eur') return `Euro area rules: a single limit on loan and debt payments (${d.eurMaxDebtServicePct}% of gross income by default).`;
   return `US rules: front-end and back-end debt-to-income limits (${d.frontEndPct}/${d.backEndPct} by default).`;
 }
 

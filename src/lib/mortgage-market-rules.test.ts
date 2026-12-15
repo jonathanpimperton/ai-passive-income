@@ -24,7 +24,7 @@ describe('mortgage market selector copy', () => {
     it('names the rules of each market and differs by market', () => {
       expect(us).toMatch(/^US rules: front-end and back-end debt-to-income limits \(28\/36 by default\)\.$/);
       expect(uk).toMatch(/^UK rules: an income multiple \(4\.5x by default\) and a lender stress test/);
-      expect(eur).toMatch(/^Euro area rules: a single combined debt-to-income limit \(36% of gross income by default\)\.$/);
+      expect(eur).toMatch(/^Euro area rules: a single limit on loan and debt payments \(36% of gross income by default\)\.$/);
       expect(new Set([us, uk, eur]).size).toBe(3);
     });
 

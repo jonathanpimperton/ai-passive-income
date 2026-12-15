@@ -71,7 +71,7 @@ const MARKET_TOOLS = [
     notes: {
       USD: 'US rules: front-end and back-end debt-to-income limits (28/36 by default).',
       GBP: 'UK rules: an income multiple (4.5x by default) and a lender stress test on the payment.',
-      EUR: 'Euro area rules: a single combined debt-to-income limit (36% of gross income by default).',
+      EUR: 'Euro area rules: a single limit on loan and debt payments (36% of gross income by default).',
     },
   },
   {
