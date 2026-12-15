@@ -36,6 +36,8 @@ interface Anchor {
   text: string;
   /** Text of the hint span inside the link, or null */
   hint: string | null;
+  /** A visually hidden ": " sits right before the hint, so the link's accessible name does not run its words together */
+  separated: boolean;
 }
 
 /** Every <a> in the markup (Astro adds data-astro-* attributes, so attributes are read by name). */
@@ -45,6 +47,7 @@ function anchors(html: string): Anchor[] {
     cls: /class="([^"]*)"/.exec(m[1])?.[1] ?? '',
     text: text(m[2]),
     hint: /<span class="(?:nav|m)-hint"[^>]*>([\s\S]*?)<\/span>/.exec(m[2])?.[1] ?? null,
+    separated: /<span class="sr-only"[^>]*>: <\/span>\s*<span class="(?:nav|m)-hint"/.test(m[2]),
   }));
 }
 
@@ -96,15 +99,17 @@ describe.skipIf(!built)('built header and menus', () => {
       it(`${name}: "${question}" under the name in the desktop panel`, () => {
         const links = anchors(desktop).filter((a) => a.href === href);
         expect(links).toHaveLength(1);
-        expect(links[0].text).toBe(`${name} ${question}`);
+        expect(links[0].text).toBe(`${name} : ${question}`);
         expect(links[0].hint).toBe(question);
+        expect(links[0].separated).toBe(true);
       });
       it(`${name}: the same question in the mobile Popular list and its category group`, () => {
         const links = anchors(mobileMenu).filter((a) => a.href === href);
         expect(links).toHaveLength(2);
         for (const l of links) {
-          expect(l.text).toBe(`${name} ${question}`);
+          expect(l.text).toBe(`${name} : ${question}`);
           expect(l.hint).toBe(question);
+          expect(l.separated).toBe(true);
         }
       });
     }
@@ -112,6 +117,7 @@ describe.skipIf(!built)('built header and menus', () => {
     it('no other tool gets a question, and it is small secondary text, not a badge', () => {
       const withHint = [...anchors(desktop), ...anchors(mobileMenu)].filter((a) => a.hint !== null);
       expect(withHint).toHaveLength(1 + 2 + 2 + 1);
+      expect(withHint.every((a) => a.separated)).toBe(true);
       expect(html).not.toMatch(/class="(?:nav|m)-hint[^"]*badge/);
     });
   });
