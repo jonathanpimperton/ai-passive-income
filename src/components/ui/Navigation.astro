@@ -51,6 +51,14 @@ const MENU_HINTS: Record<string, string> = {
   'mortgage-payment': 'What will I pay each month?',
 };
 
+/**
+ * The accessible name of a menu link that carries a question: "Mortgage Payment: What will I pay each month?".
+ * Without it the name runs the two together ("Mortgage Payment What will I pay each month?"). A visually
+ * hidden ": " span does not fix that: any block-level box inside a link adds a space, giving "Payment : What".
+ * Both texts stay visible, so the name still contains the visible label.
+ */
+const linkName = (t: ToolMeta) => (MENU_HINTS[t.slug] ? `${shortName(t)}: ${MENU_HINTS[t.slug]}` : undefined);
+
 const financialCategories = (['saving-and-growth', 'debt-and-loans', 'income-and-planning', 'economic'] as const).map((cat) => ({
   ...CATEGORIES[cat],
   label: MENU_GROUP_LABELS[cat],
@@ -142,9 +150,9 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
                     <ul>
                       {cat.tools.map((tool) => (
                         <li>
-                          <a href={getToolPath(tool)} class="nav-panel-link" aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined} data-astro-prefetch="hover">
+                          <a href={getToolPath(tool)} class="nav-panel-link" aria-label={linkName(tool)} aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined} data-astro-prefetch="hover">
                             {shortName(tool)}
-                            {MENU_HINTS[tool.slug] && (<><span class="sr-only">: </span><span class="nav-hint">{MENU_HINTS[tool.slug]}</span></>)}
+                            {MENU_HINTS[tool.slug] && <span class="nav-hint">{MENU_HINTS[tool.slug]}</span>}
                           </a>
                         </li>
                       ))}
@@ -268,9 +276,9 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
           <ul>
             {mobilePopular.map((tool) => (
               <li>
-                <a href={getToolPath(tool)} class="m-link" aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined}>
+                <a href={getToolPath(tool)} class="m-link" aria-label={linkName(tool)} aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined}>
                   {shortName(tool)}
-                  {MENU_HINTS[tool.slug] && (<><span class="sr-only">: </span><span class="m-hint">{MENU_HINTS[tool.slug]}</span></>)}
+                  {MENU_HINTS[tool.slug] && <span class="m-hint">{MENU_HINTS[tool.slug]}</span>}
                 </a>
               </li>
             ))}
@@ -293,9 +301,9 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
                   <ul class="m-group-inner">
                     {g.tools.map((tool) => (
                       <li>
-                        <a href={getToolPath(tool)} class="m-link m-link-sub" aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined}>
+                        <a href={getToolPath(tool)} class="m-link m-link-sub" aria-label={linkName(tool)} aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined}>
                           {shortName(tool)}
-                          {MENU_HINTS[tool.slug] && (<><span class="sr-only">: </span><span class="m-hint">{MENU_HINTS[tool.slug]}</span></>)}
+                          {MENU_HINTS[tool.slug] && <span class="m-hint">{MENU_HINTS[tool.slug]}</span>}
                         </a>
                       </li>
                     ))}
