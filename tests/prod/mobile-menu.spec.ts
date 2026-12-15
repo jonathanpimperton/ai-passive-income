@@ -6,9 +6,12 @@
  *     of closing, so Tab continues from the menu button into the page.
  * (g) Firefox's natural Tab order left some items only half inside the scrolling panel; every
  *     item must be fully inside it when it takes focus.
+ * (h) The scroll that fixes (g) is for keyboard focus only: a tap or click on an item that is only
+ *     partly inside the panel must still activate it.
  *
  * Production-config server (playwright.prod.config.ts); GA/GTM are aborted by ./fixtures.
  */
+import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
 const TOOL = '/tools/saving-and-growth/compound-interest/';
@@ -59,7 +62,11 @@ test.describe('mobile menu keyboard (390x664)', () => {
     expect(await page.evaluate(() => !!document.getElementById('mobile-menu')?.contains(document.activeElement))).toBe(true);
   });
 
-  test('natural Tab order brings every item fully into the panel', async ({ page }) => {
+  // Firefox decides whether to scroll an item by how much of it is already visible, so which stops
+  // end up cut off depends on the panel height: check three phone heights, not one.
+  for (const height of [664, 600, 720]) test(`natural Tab order brings every item fully into the panel at 390x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height });
+    await page.waitForTimeout(300); // layout settles
     // Open every category so there are plenty of stops.
     for (const b of await page.locator('#mobile-menu .m-group-btn').all()) await b.click();
     await page.waitForTimeout(500); // groups finish expanding
@@ -91,3 +98,91 @@ test.describe('mobile menu keyboard (390x664)', () => {
     expect(partial, 'items only partly inside the panel when focused').toEqual([]);
   });
 });
+
+/* ── (h) A tap or click on an item that is only partly inside the panel still activates it ──
+ * The panel scrolls, so the last item showing is often cut off. A tap focuses the item on pointer-down
+ * (Chromium: touch and mouse; Firefox: mouse). If that focus scrolled the panel (the fix for (g)), the
+ * pointer-up would land on another element, the click would go to their common parent and nothing would
+ * happen. Only keyboard focus (:focus-visible) may scroll the panel. */
+
+const PARTLY_VISIBLE = [
+  {
+    name: 'a tool link (Debt Payoff) with 20 px showing',
+    selector: '#mobile-menu .m-group-inner a[href*="debt-payoff"]',
+    showing: 20,
+    openGroup: 1, // Borrowing & mortgages
+    navigatesTo: /\/tools\/debt-and-loans\/debt-payoff\//,
+  },
+  {
+    // not the first closed one: with every group closed the panel cannot scroll far enough up to leave only 20 px of it showing
+    name: 'a category button (Utility Tools) with 20 px showing',
+    selector: '#mobile-menu .m-group-btn >> nth=4',
+    showing: 20,
+    openGroup: null,
+    navigatesTo: null,
+  },
+] as const;
+
+/** Opens the menu, scrolls the panel so only `showing` px of the item show at its bottom, then taps or clicks 8 px below the item's top. */
+async function pressPartlyVisible(page: Page, c: (typeof PARTLY_VISIBLE)[number], kind: 'touch' | 'mouse') {
+  await page.goto(TOOL);
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => window.scrollTo({ top: 1500, behavior: 'instant' }));
+  const menuButton = page.locator('#mobile-menu-btn');
+  if (kind === 'touch') await menuButton.tap();
+  else await menuButton.click();
+  await expect(page.locator('#mobile-menu .mobile-panel')).toBeVisible();
+  await page.waitForTimeout(500); // slide-in animation
+  if (c.openGroup !== null) {
+    // el.click() opens the group without focusing anything, so the panel does not scroll
+    await page.locator('#mobile-menu .m-group-btn').nth(c.openGroup).evaluate((b) => (b as HTMLElement).click());
+    await page.waitForTimeout(500); // group finishes expanding
+  }
+  const item = page.locator(c.selector).first();
+  const geo = await item.evaluate((el, showing) => {
+    const panel = el.closest('.mobile-panel')!;
+    const panelBottom = panel.getBoundingClientRect().bottom;
+    panel.scrollTop += el.getBoundingClientRect().top - panelBottom + showing;
+    const r = el.getBoundingClientRect();
+    return { top: r.top, x: r.left + Math.min(60, r.width / 2), showing: panelBottom - r.top };
+  }, c.showing);
+  await page.waitForTimeout(150);
+  if (!c.navigatesTo) expect(await item.getAttribute('aria-expanded'), 'the category starts closed').toBe('false');
+  const y = geo.top + 8;
+  // The premise: only about 20 px of the item show, and the point we press is on the item itself.
+  expect(Math.abs(geo.showing - c.showing), `${geo.showing} px of the item show`).toBeLessThanOrEqual(1);
+  expect(await item.evaluate((el, [x, py]) => document.elementFromPoint(x, py)?.closest('a, button') === el, [geo.x, y]), 'the pressed point is on the item').toBe(true);
+  if (kind === 'touch') await page.touchscreen.tap(geo.x, y);
+  else await page.mouse.click(geo.x, y);
+  return item;
+}
+
+for (const c of PARTLY_VISIBLE) {
+  test.describe(`mouse click on ${c.name}`, () => {
+    test.use({ timezoneId: 'Europe/London', locale: 'en-GB', viewport: { width: 390, height: 664 } });
+
+    test('activates it', async ({ page }) => {
+      await page.addInitScript(() => {
+        try { localStorage.setItem('calcrun-cookie-consent', 'accepted'); } catch { /* storage blocked */ }
+      });
+      const item = await pressPartlyVisible(page, c, 'mouse');
+      if (c.navigatesTo) await expect(page).toHaveURL(c.navigatesTo);
+      else await expect(item).toHaveAttribute('aria-expanded', 'true');
+    });
+  });
+
+  test.describe(`touch tap on ${c.name}`, () => {
+    test.use({ timezoneId: 'Europe/London', locale: 'en-GB', viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+    // Firefox has no mobile emulation: its pointer path is the mouse test above.
+    test.skip(({ browserName }) => browserName !== 'chromium', 'touch emulation is Chromium-only');
+
+    test('activates it', async ({ page }) => {
+      await page.addInitScript(() => {
+        try { localStorage.setItem('calcrun-cookie-consent', 'accepted'); } catch { /* storage blocked */ }
+      });
+      const item = await pressPartlyVisible(page, c, 'touch');
+      if (c.navigatesTo) await expect(page).toHaveURL(c.navigatesTo);
+      else await expect(item).toHaveAttribute('aria-expanded', 'true');
+    });
+  });
+}

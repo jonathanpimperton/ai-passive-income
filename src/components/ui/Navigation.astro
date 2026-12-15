@@ -492,7 +492,9 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
 
   /* Natural Tab order in Firefox stops scrolling as soon as an item is partly inside the scrolling
      panel, leaving some only half in view. A scroll margin makes the browser bring the whole item in
-     (covers the logo link, the close button, category buttons and tool links). */
+     for most stops (the logo link, the close button, category buttons and tool links), but not all:
+     the two-line mortgage links left one 12 px out of the panel, so the focusin handler in the
+     script below finishes the job. */
   .mobile-panel :global(a),
   .mobile-panel :global(button) { scroll-margin-block: 1rem; }
 
@@ -711,6 +713,19 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
       document.documentElement.classList.remove('menu-open');
     }, 200);
   }
+
+  // An item the keyboard moves focus to ends up fully inside the panel. Firefox's own Tab scrolling
+  // does not scroll an item that is mostly inside already (a link 82% visible, another 96%), so one
+  // stays partly cut off; 'nearest' moves nothing when the item is in, and Chromium never needs it.
+  // Keyboard focus only (:focus-visible): a tap or click focuses the item on pointer-down, and
+  // scrolling the panel then would move a partly visible item out from under the pointer, so the
+  // pointer-up lands on another element and the tap does nothing.
+  mobileMenu?.addEventListener('focusin', (e) => {
+    const target = e.target;
+    if (target instanceof HTMLElement && target.closest('.mobile-panel') && target.matches(':focus-visible')) {
+      target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+  });
 
   menuBtn?.addEventListener('click', openMenu);
   closeBtn?.addEventListener('click', closeMenu);
