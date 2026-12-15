@@ -170,7 +170,8 @@ for (const width of [1363, 390]) {
     // The source and the date: the US publishers, and the rates module's date formatted from the string (never typed in the component)
     await expect(proof).toContainText('Source: IRS and SSA');
     await expect(proof).toContainText(`Rates last checked ${formatChecked(getUsRates(US_DEFAULT_TAX_YEAR).lastChecked)}`);
-    await expect(proof).toHaveText(/^How this is calculated · Source: IRS and SSA · Rates last checked \d{1,2} \w+ \d{4}$/);
+    // no-break spaces inside the name keep "IRS and SSA" on one line at 320 px
+    await expect(proof).toHaveText(/^How this is calculated · Source: IRS\u00a0and\u00a0SSA · Rates last checked \d{1,2} \w+ \d{4}$/);
 
     // The figure the proof sits beside keeps equal weight: monthly and annual are both still there
     await expect(panel.locator('[data-engine-net="monthly"]')).toBeVisible();

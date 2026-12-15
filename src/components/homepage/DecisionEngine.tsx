@@ -575,7 +575,8 @@ function TakeHomePanel({
   // checked, from the same rates modules the tool pages read (never typed here). The US date follows
   // the tax year shown, and a euro visitor sees the US figures, so the US source.
   const methodHref = isUK ? '/how-we-calculate/salary-uk/' : '/how-we-calculate/salary-us/';
-  const proofSource = isUK ? 'HMRC' : 'IRS and SSA';
+  // no-break spaces: at 320 px the name must not wrap as "IRS and / SSA"
+  const proofSource = isUK ? 'HMRC' : 'IRS\u00a0and\u00a0SSA';
   const checkedOn = formatCheckedDate(isUK ? UK_RATES_LAST_CHECKED : getUsRates(taxYear).lastChecked);
 
   // A euro visitor has no euro tax model: the US figures show and no button looks chosen.
