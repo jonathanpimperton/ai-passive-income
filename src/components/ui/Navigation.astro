@@ -144,7 +144,7 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
                         <li>
                           <a href={getToolPath(tool)} class="nav-panel-link" aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined} data-astro-prefetch="hover">
                             {shortName(tool)}
-                            {MENU_HINTS[tool.slug] && <span class="nav-hint">{MENU_HINTS[tool.slug]}</span>}
+                            {MENU_HINTS[tool.slug] && (<><span class="sr-only">: </span><span class="nav-hint">{MENU_HINTS[tool.slug]}</span></>)}
                           </a>
                         </li>
                       ))}
@@ -270,7 +270,7 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
               <li>
                 <a href={getToolPath(tool)} class="m-link" aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined}>
                   {shortName(tool)}
-                  {MENU_HINTS[tool.slug] && <span class="m-hint">{MENU_HINTS[tool.slug]}</span>}
+                  {MENU_HINTS[tool.slug] && (<><span class="sr-only">: </span><span class="m-hint">{MENU_HINTS[tool.slug]}</span></>)}
                 </a>
               </li>
             ))}
@@ -295,7 +295,7 @@ const inTools = currentPath.startsWith('/tools/') && currentPath !== '/tools/';
                       <li>
                         <a href={getToolPath(tool)} class="m-link m-link-sub" aria-current={isCurrent(getToolPath(tool)) ? 'page' : undefined}>
                           {shortName(tool)}
-                          {MENU_HINTS[tool.slug] && <span class="m-hint">{MENU_HINTS[tool.slug]}</span>}
+                          {MENU_HINTS[tool.slug] && (<><span class="sr-only">: </span><span class="m-hint">{MENU_HINTS[tool.slug]}</span></>)}
                         </a>
                       </li>
                     ))}

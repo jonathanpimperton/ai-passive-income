@@ -420,6 +420,9 @@ test('desktop Tools menu: task names, mortgage questions, keyboard (Enter and Sp
     // each question sits under its own name, not inside another tool's link
     await expect(panel.getByRole('link', { name: /How much can I borrow\?/ })).toHaveCount(1);
     await expect(panel.getByRole('link', { name: /What will I pay each month\?/ })).toHaveCount(1);
+    // the accessible name keeps a separator between the tool and its question (not "Mortgage Payment What will ...")
+    await expect(panel.getByRole('link', { name: /^Mortgage Payment\s*:\s*What will I pay each month\?$/ })).toHaveCount(1);
+    await expect(panel.getByRole('link', { name: /^Mortgage Affordability\s*:\s*How much can I borrow\?$/ })).toHaveCount(1);
 
     await page.keyboard.press('Escape');
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -459,6 +462,8 @@ test('mobile menu: task names, mortgage questions, keyboard, focus returns to th
   const popular = menu.locator('nav[aria-label="Mobile"] > div').first();
   await expect(popular.getByRole('link', { name: /Mortgage Affordability/ })).toContainText('How much can I borrow?');
   await expect(popular.getByRole('link', { name: /Mortgage Payment/ })).toContainText('What will I pay each month?');
+  // the accessible name keeps a separator between the tool and its question
+  await expect(popular.getByRole('link', { name: /^Mortgage Payment\s*:\s*What will I pay each month\?$/ })).toHaveCount(1);
 
   // The category groups carry the task names; Enter and Space both open one
   const groupNames = await menu.locator('.m-group-btn > span:first-child').allInnerTexts();
