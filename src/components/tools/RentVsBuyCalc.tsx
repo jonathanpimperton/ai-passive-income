@@ -6,6 +6,7 @@ import EmailResultsButton from '../ui/EmailResultsButton';
 import ShareButton from '../ui/ShareButton';
 import ChartDataTable from '../ui/ChartDataTable';
 import CurrencySelector, { useCurrency } from '../ui/CurrencySelector';
+import { MORTGAGE_MARKET_LABEL, rentVsBuyMarketNote } from '../../lib/mortgage-market-rules';
 import { getCurrencyConfig } from '../../lib/currency';
 import type { ResultItem } from '../../lib/email-types';
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
@@ -270,7 +271,7 @@ export default function RentVsBuyCalc() {
             </button>
           </div>
 
-          <CurrencySelector value={currency} onChange={setCurrency} />
+          <CurrencySelector value={currency} onChange={setCurrency} label={MORTGAGE_MARKET_LABEL} note={rentVsBuyMarketNote(region)} />
 
           <div className="space-y-5">
             {/* Buy section */}

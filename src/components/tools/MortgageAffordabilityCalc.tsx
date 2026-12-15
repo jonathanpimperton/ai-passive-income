@@ -5,6 +5,7 @@ import ExportPdfButton from '../ui/ExportPdfButton';
 import EmailResultsButton from '../ui/EmailResultsButton';
 import ShareButton from '../ui/ShareButton';
 import CurrencySelector, { useCurrency } from '../ui/CurrencySelector';
+import { MORTGAGE_MARKET_LABEL, affordabilityMarketNote } from '../../lib/mortgage-market-rules';
 import { getCurrencyConfig } from '../../lib/currency';
 import type { ResultItem } from '../../lib/email-types';
 import { formatCurrency, formatNumber } from '../../lib/calculator-utils';
@@ -269,7 +270,7 @@ export default function MortgageAffordabilityCalc() {
             </button>
           </div>
 
-          <CurrencySelector value={currency} onChange={setCurrency} />
+          <CurrencySelector value={currency} onChange={setCurrency} label={MORTGAGE_MARKET_LABEL} note={affordabilityMarketNote(region, D)} />
 
           <div className="space-y-5">
             <SliderInput
